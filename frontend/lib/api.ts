@@ -124,10 +124,26 @@ export type StorePriceSummary = {
   comparison_warning: string | null;
 };
 
+export type CommunityPriceSummary = {
+  product_name: string;
+  store_name: string;
+  store_location_text: string | null;
+  price: number;
+  unit_price: number | null;
+  unit_price_label: string | null;
+  comparison_price: number;
+  comparison_basis: string;
+  comparison_reliable: boolean;
+  comparison_warning: string | null;
+  seen_at: string | null;
+  observations: number;
+};
+
 export type CompareResult = {
   query: string;
   matches: SearchResult[];
   by_store: StorePriceSummary[];
+  community_prices: CommunityPriceSummary[];
 };
 
 export type ProductSearchCandidate = {

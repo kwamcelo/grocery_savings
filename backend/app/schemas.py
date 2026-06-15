@@ -217,7 +217,23 @@ class StorePriceSummary(BaseModel):
     comparison_warning: str | None = None
 
 
+class CommunityPriceSummary(BaseModel):
+    product_name: str
+    store_name: str
+    store_location_text: str | None
+    price: float
+    unit_price: float | None = None
+    unit_price_label: str | None = None
+    comparison_price: float
+    comparison_basis: str
+    comparison_reliable: bool
+    comparison_warning: str | None = None
+    seen_at: date | None
+    observations: int
+
+
 class CompareResult(BaseModel):
     query: str
     matches: list[SearchResult]
     by_store: list[StorePriceSummary]
+    community_prices: list[CommunityPriceSummary] = []

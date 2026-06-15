@@ -4,7 +4,13 @@ import { FormEvent, useState } from "react";
 import { AlertTriangle, Search } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
-import { CompareResult, SearchResult, compareItems, formatMoney } from "@/lib/api";
+import {
+  CommunityPriceSummary,
+  CompareResult,
+  SearchResult,
+  compareItems,
+  formatMoney,
+} from "@/lib/api";
 
 export default function SearchPage() {
   const [query, setQuery] = useState("");
@@ -35,7 +41,11 @@ export default function SearchPage() {
   }
 
   const hasUnreliableComparisons =
-    result?.by_store.some((store) => !store.comparison_reliable) ?? false;
+    result
+      ? [...result.by_store, ...result.community_prices].some(
+          (store) => !store.comparison_reliable,
+        )
+      : false;
 
   return (
     <div className="stack">
@@ -83,8 +93,8 @@ export default function SearchPage() {
             <div>
               <h1>{result.query}</h1>
               <p>
-                Results are sorted by the best comparable price found in your
-                receipts.
+                My prices are from your receipts. Community prices are shared
+                anonymously by other users.
               </p>
             </div>
           </div>
@@ -97,6 +107,7 @@ export default function SearchPage() {
             </p>
           ) : null}
 
+          <h2>My prices</h2>
           <section className="summary-grid">
             {result.by_store.length === 0 ? (
               <p className="empty-state">No saved prices found for that item.</p>
@@ -116,13 +127,72 @@ export default function SearchPage() {
           </section>
 
           <SearchResultsTable results={result.matches} />
+
+          <h2>Community prices</h2>
+          <CommunityPrices prices={result.community_prices} />
         </section>
       ) : null}
 
-      {hasSearched && !isSearching && result?.matches.length === 0 ? (
+      {hasSearched &&
+      !isSearching &&
+      result?.matches.length === 0 &&
+      result.community_prices.length === 0 ? (
         <p className="muted">Upload more receipts to build your private price list.</p>
       ) : null}
     </div>
+  );
+}
+
+function CommunityPrices({ prices }: { prices: CommunityPriceSummary[] }) {
+  if (prices.length === 0) {
+    return <p className="empty-state">No shared community prices found yet.</p>;
+  }
+
+  return (
+    <section className="community-prices">
+      {prices.map((price) => (
+        <article
+          className="store-price-group"
+          key={`${price.store_name}-${price.product_name}-${price.seen_at ?? "unknown"}`}
+        >
+          <header>
+            <div>
+              <h2>{price.store_name}</h2>
+              <p className="muted">
+                {price.store_location_text ?? "Location not provided"}
+              </p>
+            </div>
+            <div className="store-price-metrics">
+              <span>
+                Most recent
+                <strong>{formatCommunityComparisonPrice(price)}</strong>
+              </span>
+              <span>
+                Seen
+                <strong>{price.seen_at ?? "Recently"}</strong>
+              </span>
+            </div>
+          </header>
+          <div className="community-price-detail">
+            <span>
+              Product
+              <strong>{price.product_name}</strong>
+            </span>
+            <span>
+              Total
+              <strong>{formatMoney(price.price)}</strong>
+            </span>
+            <span>
+              Observations
+              <strong>{price.observations}</strong>
+            </span>
+          </div>
+          {!price.comparison_reliable ? (
+            <p className="comparison-note">Compared by total price</p>
+          ) : null}
+        </article>
+      ))}
+    </section>
   );
 }
 
@@ -170,6 +240,13 @@ function SearchResultsTable({ results }: { results: SearchResult[] }) {
       </table>
     </div>
   );
+}
+
+function formatCommunityComparisonPrice(price: CommunityPriceSummary): string {
+  if (price.unit_price !== null && price.unit_price_label) {
+    return `${formatMoney(price.unit_price)} ${price.unit_price_label}`;
+  }
+  return `${formatMoney(price.comparison_price)} total`;
 }
 
 function formatComparisonPrice(store: CompareResult["by_store"][number]): string {

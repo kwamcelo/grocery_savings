@@ -606,6 +606,11 @@ tr:last-child td {
   gap: 12px;
 }
 
+.community-prices {
+  display: grid;
+  gap: 12px;
+}
+
 .product-candidate {
   display: flex;
   justify-content: space-between;
@@ -682,6 +687,28 @@ tr:last-child td {
 .store-price-metrics strong {
   color: var(--text);
   font-size: 18px;
+}
+
+.community-price-detail {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.community-price-detail span {
+  display: grid;
+  gap: 5px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.community-price-detail strong {
+  color: var(--text);
+  font-size: 16px;
 }
 
 .ocr-text {
@@ -776,6 +803,10 @@ tr:last-child td {
 
   .store-price-metrics {
     flex-direction: column;
+  }
+
+  .community-price-detail {
+    grid-template-columns: 1fr;
   }
 
   .nav-links {

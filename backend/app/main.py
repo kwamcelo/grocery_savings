@@ -22,6 +22,7 @@ from .models import (
 from .schemas import (
     AccountRead,
     AccountSharingUpdate,
+    CommunityPriceSummary,
     CompareResult,
     DeleteAccountResponse,
     NormalizationSuggestionRead,
@@ -392,6 +393,19 @@ def compare_items(
         )
         .where(or_(*filters), visible_item_filter(current_user))
     ).all()
+    community_rows = db.execute(
+        select(ReceiptItem, Store)
+        .join(Store, ReceiptItem.store_id == Store.id)
+        .outerjoin(
+            NormalizedProduct,
+            ReceiptItem.normalized_product_id == NormalizedProduct.id,
+        )
+        .where(
+            or_(*filters),
+            ReceiptItem.is_public.is_(True),
+            ReceiptItem.user_id != current_user.id,
+        )
+    ).all()
 
     search_results = [to_search_result(item, store) for item, store in rows]
     search_results.sort(
@@ -407,6 +421,7 @@ def compare_items(
         query=name,
         matches=search_results,
         by_store=summaries,
+        community_prices=build_community_price_summaries(community_rows),
     )
 
 
@@ -657,6 +672,52 @@ def build_store_price_summaries(
             )
 
     summaries.sort(key=lambda summary: (summary.comparison_price, summary.store_name))
+    return summaries
+
+
+def build_community_price_summaries(
+    rows: list[tuple[ReceiptItem, Store]],
+) -> list[CommunityPriceSummary]:
+    grouped: dict[tuple[int, int | None], tuple[Store, list[ReceiptItem]]] = {}
+    for item, store in rows:
+        key = (store.id, item.normalized_product_id)
+        if key not in grouped:
+            grouped[key] = (store, [])
+        grouped[key][1].append(item)
+
+    summaries = []
+    for store, items in grouped.values():
+        most_recent = max(items, key=lambda item: item.purchased_at or date.min)
+        comparison = calculate_unit_comparison(most_recent)
+        comparison_price = (
+            comparison.comparison_price
+            if comparison.comparison_price is not None
+            else most_recent.price
+        )
+        summaries.append(
+            CommunityPriceSummary(
+                product_name=most_recent.name,
+                store_name=store.name,
+                store_location_text=store.location_text,
+                price=round(most_recent.price, 2),
+                unit_price=comparison.unit_price,
+                unit_price_label=comparison.unit_price_label,
+                comparison_price=round(comparison_price, 2),
+                comparison_basis=comparison.comparison_basis,
+                comparison_reliable=comparison.reliable,
+                comparison_warning=comparison.warning,
+                seen_at=most_recent.purchased_at,
+                observations=len(items),
+            )
+        )
+
+    summaries.sort(
+        key=lambda summary: (
+            not summary.comparison_reliable,
+            summary.comparison_price,
+            summary.store_name,
+        )
+    )
     return summaries
 
 

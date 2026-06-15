@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  BarChart3,
   ChevronDown,
   LogOut,
   ReceiptText,
@@ -17,7 +16,6 @@ const links = [
   { href: "/", label: "Home", icon: ReceiptText },
   { href: "/upload", label: "Upload", icon: Upload },
   { href: "/search", label: "Search", icon: Search },
-  { href: "/compare", label: "Compare", icon: BarChart3 },
 ];
 
 export function AppNav() {

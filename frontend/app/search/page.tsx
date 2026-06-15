@@ -1,43 +1,32 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { Search } from "lucide-react";
+import { AlertTriangle, Search } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
-import {
-  ProductPriceHistory,
-  ProductSearchCandidate,
-  fetchProductPriceHistory,
-  formatMoney,
-  searchProducts,
-} from "@/lib/api";
+import { CompareResult, SearchResult, compareItems, formatMoney } from "@/lib/api";
 
 export default function SearchPage() {
   const [query, setQuery] = useState("");
-  const [candidates, setCandidates] = useState<ProductSearchCandidate[]>([]);
-  const [selectedProductId, setSelectedProductId] = useState<number | null>(null);
-  const [history, setHistory] = useState<ProductPriceHistory | null>(null);
+  const [result, setResult] = useState<CompareResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
-  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
   const { user, isLoading } = useAuth();
 
   async function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!query.trim()) {
-      setError("Enter a product name to search.");
+      setError("Enter an item name to search.");
       return;
     }
 
     setError(null);
     setHasSearched(true);
-    setHistory(null);
-    setSelectedProductId(null);
     setIsSearching(true);
 
     try {
-      setCandidates(await searchProducts(query.trim()));
+      setResult(await compareItems(query.trim()));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Search failed");
     } finally {
@@ -45,27 +34,17 @@ export default function SearchPage() {
     }
   }
 
-  async function handleSelectProduct(product: ProductSearchCandidate) {
-    setSelectedProductId(product.product_id);
-    setIsLoadingHistory(true);
-    setError(null);
-
-    try {
-      setHistory(await fetchProductPriceHistory(product.product_id));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to load product prices");
-    } finally {
-      setIsLoadingHistory(false);
-    }
-  }
+  const hasUnreliableComparisons =
+    result?.by_store.some((store) => !store.comparison_reliable) ?? false;
 
   return (
     <div className="stack">
       <section className="page-title">
         <div>
-          <h1>Search product prices</h1>
+          <h1>Search prices</h1>
           <p>
-            Search for a grocery item and see what you paid for it at each store.
+            Search your saved receipts and compare matching grocery prices from
+            cheapest to most expensive.
           </p>
         </div>
       </section>
@@ -80,145 +59,141 @@ export default function SearchPage() {
       ) : null}
 
       {user ? (
-      <form className="form-row" onSubmit={handleSearch}>
-        <input
-          aria-label="Product search"
-          type="search"
-          placeholder="Mexican mangos, milk, bananas..."
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        <button disabled={isSearching} type="submit">
-          <Search size={18} aria-hidden="true" />
-          {isSearching ? "Searching..." : "Search"}
-        </button>
-      </form>
+        <form className="form-row" onSubmit={handleSearch}>
+          <input
+            aria-label="Item search"
+            type="search"
+            placeholder="Mangos, milk, spinach..."
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <button disabled={isSearching} type="submit">
+            <Search size={18} aria-hidden="true" />
+            {isSearching ? "Searching..." : "Search"}
+          </button>
+        </form>
       ) : null}
 
       {error ? <p className="error">{error}</p> : null}
+      {isSearching ? <p className="muted">Checking your saved prices...</p> : null}
 
-      {hasSearched && !isSearching ? (
-        <section className="stack">
-          <h2>Matching items</h2>
-          {candidates.length === 0 ? (
-            <p className="empty-state">No matching items found.</p>
-          ) : (
-            <div className="product-candidates">
-              {candidates.map((candidate) => (
-                <button
-                  className={
-                    selectedProductId === candidate.product_id
-                      ? "product-candidate selected"
-                      : "product-candidate"
-                  }
-                  key={candidate.product_id}
-                  type="button"
-                  onClick={() => handleSelectProduct(candidate)}
-                >
-                  <span>
-                    <strong>{candidate.name}</strong>
-                    {candidate.category ? <small>{candidate.category}</small> : null}
-                  </span>
-                  <span className="candidate-prices">
-                    <strong>
-                      Recent{" "}
-                      {candidate.most_recent_observed_price === null
-                        ? "-"
-                        : formatMoney(candidate.most_recent_observed_price)}
-                    </strong>
-                    <small>
-                      Low{" "}
-                      {candidate.lowest_observed_price === null
-                        ? "-"
-                        : formatMoney(candidate.lowest_observed_price)}
-                      {candidate.last_purchased_at ? ` / ${candidate.last_purchased_at}` : ""}
-                    </small>
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-        </section>
-      ) : null}
-
-      {isLoadingHistory ? <p className="muted">Loading store prices...</p> : null}
-
-      {history ? (
+      {result && !isSearching ? (
         <section className="stack">
           <div className="page-title compact">
             <div>
-              <h1>{history.product_name}</h1>
-              <p>See the latest price beside the lowest price you have found.</p>
+              <h1>{result.query}</h1>
+              <p>
+                Results are sorted by the best comparable price found in your
+                receipts.
+              </p>
             </div>
           </div>
 
-          {history.stores.length === 0 ? (
-            <p className="empty-state">No saved purchases for this item yet.</p>
-          ) : (
-            <div className="store-price-groups">
-              {history.stores.map((store) => (
-                <article className="store-price-group" key={store.store_id}>
-                  <header>
-                    <div>
-                      <h2>{store.store_name}</h2>
-                      <p className="muted">
-                        Last purchased {store.last_purchased_at ?? "-"}
-                      </p>
-                    </div>
-                    <div className="store-price-metrics">
-                      <span>
-                        Most recent
-                        <strong>{formatMoney(store.most_recent_observed_price)}</strong>
-                      </span>
-                      <span>
-                        Lowest
-                        <strong>{formatMoney(store.lowest_observed_price)}</strong>
-                      </span>
-                    </div>
-                  </header>
+          {hasUnreliableComparisons ? (
+            <p className="comparison-warning">
+              <AlertTriangle size={18} aria-hidden="true" />
+              Some results use total price because the receipt was missing size
+              or weight details.
+            </p>
+          ) : null}
 
-                  <div className="table-wrap">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Receipt name</th>
-                          <th>Quantity</th>
-                          <th>Date</th>
-                          <th className="numeric">Price per unit</th>
-                          <th className="numeric">Price</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {store.purchases.map((purchase) => (
-                          <tr key={purchase.item_id}>
-                            <td data-label="Receipt name">{purchase.raw_item_name}</td>
-                            <td data-label="Quantity">{formatQuantity(purchase.quantity, purchase.unit)}</td>
-                            <td data-label="Date">{purchase.purchased_at ?? "-"}</td>
-                            <td data-label="Price per unit" className="numeric">{formatUnitPrice(purchase)}</td>
-                            <td data-label="Price" className="numeric">{formatMoney(purchase.price)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+          <section className="summary-grid">
+            {result.by_store.length === 0 ? (
+              <p className="empty-state">No saved prices found for that item.</p>
+            ) : (
+              result.by_store.map((store) => (
+                <article className="stat" key={store.store_name}>
+                  <span>{store.store_name}</span>
+                  <strong>{formatComparisonPrice(store)}</strong>
+                  <p className={store.comparison_reliable ? "muted" : "error"}>
+                    {store.comparison_reliable
+                      ? `${store.observations} purchase${store.observations === 1 ? "" : "s"}`
+                      : "Missing size or weight details."}
+                  </p>
                 </article>
-              ))}
-            </div>
-          )}
+              ))
+            )}
+          </section>
+
+          <SearchResultsTable results={result.matches} />
         </section>
+      ) : null}
+
+      {hasSearched && !isSearching && result?.matches.length === 0 ? (
+        <p className="muted">Upload more receipts to build your private price list.</p>
       ) : null}
     </div>
   );
 }
 
+function SearchResultsTable({ results }: { results: SearchResult[] }) {
+  if (results.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Store</th>
+            <th>Quantity</th>
+            <th>Date</th>
+            <th className="numeric">Receipt unit price</th>
+            <th className="numeric">Total</th>
+            <th className="numeric">Comparison price</th>
+          </tr>
+        </thead>
+        <tbody>
+          {results.map((result) => (
+            <tr key={result.item_id}>
+              <td data-label="Item">{result.raw_item_name}</td>
+              <td data-label="Store">{result.store_name}</td>
+              <td data-label="Quantity">{formatQuantity(result.quantity, result.unit)}</td>
+              <td data-label="Date">{result.purchased_at ?? "-"}</td>
+              <td data-label="Receipt unit price" className="numeric">
+                {formatSourceUnitPrice(result)}
+              </td>
+              <td data-label="Total" className="numeric">{formatMoney(result.price)}</td>
+              <td data-label="Comparison price" className="numeric">
+                <span className={result.comparison_reliable ? "" : "unreliable-price"}>
+                  {formatItemComparison(result)}
+                </span>
+                {!result.comparison_reliable ? (
+                  <small className="comparison-note">Compared by total price</small>
+                ) : null}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function formatComparisonPrice(store: CompareResult["by_store"][number]): string {
+  if (store.lowest_unit_price !== null && store.lowest_unit_price_label) {
+    return `${formatMoney(store.lowest_unit_price)} ${store.lowest_unit_price_label}`;
+  }
+  return `${formatMoney(store.comparison_price)} total`;
+}
+
+function formatSourceUnitPrice(result: SearchResult): string {
+  if (result.source_unit_price !== null && result.source_unit_price_unit) {
+    return `${formatMoney(result.source_unit_price)} / ${result.source_unit_price_unit}`;
+  }
+  return "-";
+}
+
+function formatItemComparison(result: SearchResult): string {
+  if (result.unit_price !== null && result.unit_price_label) {
+    return `${formatMoney(result.unit_price)} ${result.unit_price_label}`;
+  }
+  return `${formatMoney(result.price)} total`;
+}
+
 function formatQuantity(quantity: number | null, unit: string | null): string {
   if (quantity === null && !unit) return "-";
   return [quantity, unit].filter(Boolean).join(" ");
-}
-
-function formatUnitPrice(purchase: ProductPriceHistory["stores"][number]["purchases"][number]): string {
-  if (purchase.unit_price !== null && purchase.unit_price_unit) {
-    return `${formatMoney(purchase.unit_price)} / ${purchase.unit_price_unit}`;
-  }
-  return "-";
 }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BarChart3, Search, Upload } from "lucide-react";
+import { Search, Upload } from "lucide-react";
 
 export default function HomePage() {
   return (
@@ -21,8 +21,8 @@ export default function HomePage() {
       <section className="panel">
         <h2>What would you like to do?</h2>
         <p className="muted">
-          Add a new receipt, look up an item you buy often, or compare prices
-          between stores.
+          Add a new receipt, then search your saved prices to see where an item
+          was cheapest.
         </p>
         <div className="actions">
           <Link className="button secondary" href="/upload">
@@ -31,11 +31,7 @@ export default function HomePage() {
           </Link>
           <Link className="button secondary" href="/search">
             <Search size={18} aria-hidden="true" />
-            Find an item
-          </Link>
-          <Link className="button secondary" href="/compare">
-            <BarChart3 size={18} aria-hidden="true" />
-            Compare prices
+            Search prices
           </Link>
         </div>
       </section>

@@ -47,3 +47,12 @@ def run_lightweight_migrations(engine: Engine) -> None:
             for column_name, statement in migrations.items():
                 if column_name not in existing_columns:
                     connection.execute(text(statement))
+
+        if "stores" in existing_tables:
+            for index in inspector.get_indexes("stores"):
+                if index.get("unique") and index.get("column_names") == ["name"]:
+                    index_name = str(index["name"]).replace('"', '""')
+                    connection.execute(text(f'DROP INDEX "{index_name}"'))
+            connection.execute(
+                text("CREATE INDEX IF NOT EXISTS ix_stores_name ON stores (name)")
+            )

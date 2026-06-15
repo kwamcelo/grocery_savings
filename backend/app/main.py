@@ -174,7 +174,7 @@ def search_products(
         visible_items = [
             item
             for item in product.receipt_items
-            if item.user_id == current_user.id or item.is_public
+            if item.user_id == current_user.id
         ]
         if product_matches_query(product, query_tokens, visible_items):
             candidates.append(to_product_candidate(product, visible_items))
@@ -604,7 +604,7 @@ def canonical_alias(value: str) -> str:
 
 
 def visible_item_filter(user: User):
-    return or_(ReceiptItem.user_id == user.id, ReceiptItem.is_public.is_(True))
+    return ReceiptItem.user_id == user.id
 
 
 def build_store_price_summaries(

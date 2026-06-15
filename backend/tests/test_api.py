@@ -242,6 +242,64 @@ def test_compare_prices_flags_missing_units(
     assert "Missing quantity or unit" in body["by_store"][0]["comparison_warning"]
 
 
+def test_compare_prices_excludes_other_users_public_items_for_private_phase(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    product = NormalizedProduct(name="Bananas", category="Produce")
+    db_session.add(product)
+    db_session.flush()
+    db_session.add(ProductAlias(normalized_product_id=product.id, alias="bananas"))
+    user = User(id="other-user", email="other@example.com")
+    db_session.add(user)
+    db_session.flush()
+    other_store = Store(name="Other Store", user_id=user.id)
+    db_session.add(other_store)
+    db_session.flush()
+    other_receipt = Receipt(
+        user_id=user.id,
+        store_id=other_store.id,
+        purchased_at=date(2026, 6, 3),
+        raw_text="Other Store\nBananas 0.99",
+        share_prices_publicly=True,
+    )
+    db_session.add(other_receipt)
+    db_session.flush()
+    db_session.add(
+        ReceiptItem(
+            user_id=user.id,
+            receipt_id=other_receipt.id,
+            store_id=other_store.id,
+            normalized_product_id=product.id,
+            raw_item_name="Bananas",
+            price=0.99,
+            quantity=1,
+            unit="kg",
+            purchased_at=date(2026, 6, 3),
+            is_public=True,
+        )
+    )
+    db_session.commit()
+
+    create_purchase(
+        db_session,
+        product,
+        "My Store",
+        "Bananas",
+        2.99,
+        1,
+        "kg",
+        date(2026, 6, 4),
+    )
+
+    response = client.get("/items/compare", params={"name": "bananas"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [store["store_name"] for store in body["by_store"]] == ["My Store"]
+    assert [match["store_name"] for match in body["matches"]] == ["My Store"]
+
+
 def test_receipt_image_fixtures_are_uploadable_when_present(
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,

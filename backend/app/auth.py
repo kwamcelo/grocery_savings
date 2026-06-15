@@ -95,3 +95,32 @@ def sync_user(db: Session, authenticated_user: AuthenticatedUser) -> User:
     db.add(user)
     db.flush()
     return user
+
+
+def delete_supabase_user(user_id: str) -> bool:
+    supabase_url = os.getenv("SUPABASE_URL", "").rstrip("/")
+    service_role_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
+    if not supabase_url or not service_role_key:
+        return False
+
+    try:
+        response = httpx.delete(
+            f"{supabase_url}/auth/v1/admin/users/{user_id}",
+            headers={
+                "apikey": service_role_key,
+                "authorization": f"Bearer {service_role_key}",
+            },
+            timeout=10,
+        )
+    except httpx.HTTPError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Could not delete your sign-in account. Please try again.",
+        ) from exc
+
+    if response.status_code >= 400:
+        raise HTTPException(
+            status_code=502,
+            detail="Could not delete your sign-in account. Please try again.",
+        )
+    return True

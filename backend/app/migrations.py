@@ -3,6 +3,9 @@ from sqlalchemy.engine import Engine
 
 
 SQLITE_COLUMN_MIGRATIONS = {
+    "users": {
+        "share_prices_publicly": "ALTER TABLE users ADD COLUMN share_prices_publicly BOOLEAN DEFAULT 0 NOT NULL",
+    },
     "stores": {
         "location_text": "ALTER TABLE stores ADD COLUMN location_text VARCHAR(500)",
         "user_id": "ALTER TABLE stores ADD COLUMN user_id VARCHAR(120)",

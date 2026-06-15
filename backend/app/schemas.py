@@ -3,6 +3,25 @@ from datetime import date, datetime
 from pydantic import BaseModel, ConfigDict
 
 
+class AccountRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    email: str | None
+    display_name: str | None
+    share_prices_publicly: bool
+    created_at: datetime
+
+
+class AccountSharingUpdate(BaseModel):
+    share_prices_publicly: bool
+
+
+class DeleteAccountResponse(BaseModel):
+    deleted: bool
+    auth_account_deleted: bool
+
+
 class StoreRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

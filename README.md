@@ -14,6 +14,9 @@ Add screenshots to `docs/screenshots/` before publishing the portfolio page.
 
 - Receipt photo and PDF upload with local file storage.
 - OCR extraction through Google Gemini.
+- Supabase-backed email/password and Google sign-in.
+- Per-user receipt ownership with optional public item-price sharing.
+- Account page with sharing controls and account deletion confirmation.
 - Editable OCR review screen before saving.
 - Store name, location, purchase date, item name, purchased quantity, unit, receipt unit price, and total item price capture.
 - Normalized products and aliases so `MANGO MX`, `MEX MANGO`, and `MANGOS` can map to `Mexican Mango`.
@@ -29,6 +32,7 @@ Add screenshots to `docs/screenshots/` before publishing the portfolio page.
 - Backend: FastAPI, Python
 - Database: SQLite for local development
 - ORM: SQLAlchemy
+- Auth: Supabase Auth
 - OCR: Google Gemini via `google-genai`
 
 ## Project Structure
@@ -80,12 +84,22 @@ GEMINI_API_KEY=your-api-key
 GEMINI_MODEL=gemini-3.5-flash
 ```
 
+For account support, add the same Supabase project settings to the backend:
+
+```env
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+# Optional: enables deleting the Supabase Auth user from the app.
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+```
+
 If Gemini rejects the key as invalid, replace `GEMINI_API_KEY` with a valid key
 from Google AI Studio and restart the backend.
 
-Useful endpoints:
+Most API endpoints require a `Bearer` token from Supabase Auth. Useful endpoints:
 
 - `GET /health`
+- `GET /ocr/config`
 - `POST /receipts/upload` for OCR preview
 - `POST /receipts` for saving reviewed receipt data
 - `GET /products/search?q=Mexican%20mangos`
@@ -102,6 +116,18 @@ npm run dev
 ```
 
 The app runs at `http://localhost:3000`.
+
+Add your Supabase browser settings to `frontend/.env.local`:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+```
+
+Enable email/password and Google sign-in in the Supabase dashboard. Add
+`http://localhost:3000/account/reset-password` to the allowed auth redirect URLs
+so password reset emails return to the app. The frontend keeps users signed in
+through Supabase sessions and sends the access token with API requests.
 
 ## Demo Data
 
@@ -124,11 +150,16 @@ The `backend/test_receipts/` folder is used by tests for upload coverage when re
 
 ## Database Schema
 
-- `stores`: store name and location text.
-- `receipts`: uploaded receipt metadata, raw OCR text, purchase date, image path, and `store_id`.
-- `receipt_items`: raw item name, total price, purchased quantity, unit, optional receipt unit price, optional receipt unit price unit, purchase date, store, receipt, and normalized product link.
+- `users`: Supabase user id, email, display name, sharing preference, and local creation timestamp.
+- `stores`: store name, optional location text, and optional `user_id`.
+- `receipts`: uploaded receipt metadata, raw OCR text, purchase date, image path, `store_id`, `user_id`, and public price-sharing preference.
+- `receipt_items`: raw item name, total price, purchased quantity, unit, optional receipt unit price, optional receipt unit price unit, purchase date, store, receipt, normalized product link, `user_id`, and public visibility flag.
 - `normalized_products`: canonical product names such as `Mexican Mango`.
 - `product_aliases`: receipt text aliases that map back to normalized products.
+
+Normalized products and aliases are global. Receipts remain private to the user
+who uploaded them, while item prices can be included in search and comparison
+for other signed-in users only when the uploader chooses to share prices.
 
 ## OCR Limitations
 
@@ -155,6 +186,7 @@ python3 -m pytest
 Current coverage includes:
 
 - receipt parsing
+- authenticated request handling through test-user dependency overrides
 - saving reviewed receipts
 - product search
 - unit-aware price comparison
@@ -170,8 +202,8 @@ npm run build
 ## Future Improvements
 
 - Replace lightweight SQLite migrations with Alembic.
-- Add authentication and per-user receipt ownership.
 - Store image files in object storage for production.
+- Add stronger local JWT verification for Supabase tokens to avoid a network verification call on every request.
 - Add receipt image preprocessing before OCR.
 - Add store-specific parsing rules and parser confidence scores.
 - Add barcode or SKU support for stronger product normalization.

@@ -168,6 +168,53 @@ export type ProductPriceHistory = {
   stores: ProductStorePriceGroup[];
 };
 
+export type Account = {
+  id: string;
+  email: string | null;
+  display_name: string | null;
+  share_prices_publicly: boolean;
+  created_at: string;
+};
+
+export type DeleteAccountResult = {
+  deleted: boolean;
+  auth_account_deleted: boolean;
+};
+
+export async function fetchAccount(): Promise<Account> {
+  const response = await fetch(`${API_URL}/account`, {
+    cache: "no-store",
+    headers: await authHeaders(),
+  });
+  if (!response.ok) {
+    throw new Error("Unable to load account");
+  }
+  return response.json();
+}
+
+export async function updateAccountSharing(sharePricesPublicly: boolean): Promise<Account> {
+  const response = await fetch(`${API_URL}/account/sharing`, {
+    method: "PATCH",
+    headers: await authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ share_prices_publicly: sharePricesPublicly }),
+  });
+  if (!response.ok) {
+    throw new Error("Unable to update sharing preference");
+  }
+  return response.json();
+}
+
+export async function deleteAccount(): Promise<DeleteAccountResult> {
+  const response = await fetch(`${API_URL}/account`, {
+    method: "DELETE",
+    headers: await authHeaders(),
+  });
+  if (!response.ok) {
+    throw new Error("Unable to delete account");
+  }
+  return response.json();
+}
+
 export async function previewReceipt(file: File): Promise<ReceiptPreviewResponse> {
   const body = new FormData();
   body.append("file", file);

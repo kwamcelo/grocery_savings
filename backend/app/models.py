@@ -29,6 +29,7 @@ class User(Base):
     id: Mapped[str] = mapped_column(String(120), primary_key=True)
     email: Mapped[str | None] = mapped_column(String(255), nullable=True, index=True)
     display_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    share_prices_publicly: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
     stores: Mapped[list[Store]] = relationship("Store", back_populates="user")

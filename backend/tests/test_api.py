@@ -105,6 +105,64 @@ def test_save_receipt_persists_corrected_items(client: TestClient) -> None:
     assert body["items"][0]["unit_price_unit"] is None
 
 
+def test_account_sharing_updates_existing_receipts_and_items(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    product = NormalizedProduct(name="Oats", category="Pantry")
+    db_session.add(product)
+    db_session.flush()
+    create_purchase(
+        db_session,
+        product,
+        "Store A",
+        "Oats",
+        4.99,
+        1,
+        "kg",
+        date(2026, 6, 1),
+    )
+
+    response = client.patch("/account/sharing", json={"share_prices_publicly": True})
+
+    assert response.status_code == 200
+    assert response.json()["share_prices_publicly"] is True
+    receipt = db_session.query(Receipt).filter_by(user_id="test-user").one()
+    item = db_session.query(ReceiptItem).filter_by(user_id="test-user").one()
+    assert receipt.share_prices_publicly is True
+    assert item.is_public is True
+
+
+def test_delete_account_removes_user_owned_data(
+    client: TestClient,
+    db_session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("app.main.delete_supabase_user", lambda user_id: False)
+    product = NormalizedProduct(name="Rice", category="Pantry")
+    db_session.add(product)
+    db_session.flush()
+    create_purchase(
+        db_session,
+        product,
+        "Store A",
+        "Rice",
+        9.99,
+        5,
+        "kg",
+        date(2026, 6, 1),
+    )
+
+    response = client.delete("/account")
+
+    assert response.status_code == 200
+    assert response.json() == {"deleted": True, "auth_account_deleted": False}
+    assert db_session.query(User).filter_by(id="test-user").count() == 0
+    assert db_session.query(Receipt).filter_by(user_id="test-user").count() == 0
+    assert db_session.query(ReceiptItem).filter_by(user_id="test-user").count() == 0
+    assert db_session.query(Store).filter_by(user_id="test-user").count() == 0
+
+
 def test_product_search_matches_aliases_and_raw_names(
     client: TestClient,
     db_session: Session,

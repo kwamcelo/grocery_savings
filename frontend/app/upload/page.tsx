@@ -32,7 +32,6 @@ export default function UploadPage() {
   const [storeName, setStoreName] = useState("");
   const [storeLocation, setStoreLocation] = useState("");
   const [purchasedAt, setPurchasedAt] = useState("");
-  const [sharePricesPublicly, setSharePricesPublicly] = useState(false);
   const [items, setItems] = useState<ReviewItem[]>([]);
   const [savedReceipt, setSavedReceipt] = useState<Receipt | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -137,7 +136,7 @@ export default function UploadPage() {
         image_path: preview.image_path,
         original_filename: preview.original_filename,
         raw_text: preview.extracted_text,
-        share_prices_publicly: sharePricesPublicly,
+        share_prices_publicly: false,
         items: correctedItems,
       });
       setSavedReceipt(receipt);
@@ -246,21 +245,6 @@ export default function UploadPage() {
               />
             </label>
           </div>
-
-          <label className="privacy-choice">
-            <input
-              type="checkbox"
-              checked={sharePricesPublicly}
-              onChange={(event) => setSharePricesPublicly(event.target.checked)}
-            />
-            <span>
-              Share item prices with others
-              <small>
-                Only item prices, store, and date may be shared. Your full receipt
-                and total spending stay private.
-              </small>
-            </span>
-          </label>
 
           <div className="table-wrap">
             <table>

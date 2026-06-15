@@ -5,10 +5,10 @@ from typing import NamedTuple
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session, selectinload
 
-from .auth import get_current_user
+from .auth import delete_supabase_user, get_current_user
 from .db import Base, engine, get_db
 from .migrations import run_lightweight_migrations
 from .models import (
@@ -20,7 +20,10 @@ from .models import (
     User,
 )
 from .schemas import (
+    AccountRead,
+    AccountSharingUpdate,
     CompareResult,
+    DeleteAccountResponse,
     NormalizationSuggestionRead,
     NormalizedProductRead,
     ParsedReceiptRead,
@@ -76,6 +79,47 @@ def ocr_config() -> dict[str, str | bool | int]:
     return gemini_config_status()
 
 
+@app.get("/account", response_model=AccountRead)
+def get_account(current_user: User = Depends(get_current_user)) -> User:
+    return current_user
+
+
+@app.patch("/account/sharing", response_model=AccountRead)
+def update_account_sharing(
+    payload: AccountSharingUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> User:
+    current_user.share_prices_publicly = payload.share_prices_publicly
+    db.execute(
+        update(Receipt)
+        .where(Receipt.user_id == current_user.id)
+        .values(share_prices_publicly=payload.share_prices_publicly)
+    )
+    db.execute(
+        update(ReceiptItem)
+        .where(ReceiptItem.user_id == current_user.id)
+        .values(is_public=payload.share_prices_publicly)
+    )
+    db.commit()
+    db.refresh(current_user)
+    return current_user
+
+
+@app.delete("/account", response_model=DeleteAccountResponse)
+def delete_account(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> DeleteAccountResponse:
+    auth_account_deleted = delete_supabase_user(current_user.id)
+    db.execute(delete(ReceiptItem).where(ReceiptItem.user_id == current_user.id))
+    db.execute(delete(Receipt).where(Receipt.user_id == current_user.id))
+    db.execute(delete(Store).where(Store.user_id == current_user.id))
+    db.delete(current_user)
+    db.commit()
+    return DeleteAccountResponse(deleted=True, auth_account_deleted=auth_account_deleted)
+
+
 @app.get("/stores", response_model=list[StoreRead])
 def list_stores(
     db: Session = Depends(get_db),
@@ -91,7 +135,10 @@ def list_stores(
 
 
 @app.get("/products", response_model=list[NormalizedProductRead])
-def list_products(db: Session = Depends(get_db)) -> list[NormalizedProduct]:
+def list_products(
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(get_current_user),
+) -> list[NormalizedProduct]:
     return list(
         db.scalars(
             select(NormalizedProduct)
@@ -221,6 +268,7 @@ def save_receipt(
     if not payload.items:
         raise HTTPException(status_code=400, detail="At least one receipt item is required.")
 
+    share_prices_publicly = current_user.share_prices_publicly
     store = get_or_create_store(
         db,
         payload.store_name,
@@ -234,7 +282,7 @@ def save_receipt(
         original_filename=payload.original_filename,
         image_path=payload.image_path,
         raw_text=payload.raw_text,
-        share_prices_publicly=payload.share_prices_publicly,
+        share_prices_publicly=share_prices_publicly,
     )
     db.add(receipt)
     db.flush()
@@ -263,7 +311,7 @@ def save_receipt(
                 unit_price=item.unit_price,
                 unit_price_unit=unit_price_unit,
                 purchased_at=payload.purchased_at,
-                is_public=payload.share_prices_publicly,
+                is_public=share_prices_publicly,
             )
         )
 

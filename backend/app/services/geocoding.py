@@ -21,13 +21,21 @@ def geocode_address(address: str) -> GeocodeResult | None:
     if not api_key or not address.strip():
         return None
 
+    return geocode_result_from_payload(request_geocode_payload(address, api_key))
+
+
+def request_geocode_payload(address: str, api_key: str) -> dict:
+    """Call the Google Geocoding API and return its raw JSON payload (the network boundary)."""
     response = httpx.get(
         "https://maps.googleapis.com/maps/api/geocode/json",
         params={"address": address, "key": api_key},
         timeout=10,
     )
     response.raise_for_status()
-    payload = response.json()
+    return response.json()
+
+
+def geocode_result_from_payload(payload: dict) -> GeocodeResult | None:
     if payload.get("status") != "OK" or not payload.get("results"):
         return None
 
@@ -51,7 +59,10 @@ def geocode_store_by_id(store_id: int) -> None:
         ):
             return
 
-        result = geocode_address(f"{store.name}, {store.location_text}")
+        query = store_geocode_query(store.name, store.location_text)
+        if not query:
+            return
+        result = geocode_address(query)
         if not result:
             return
 
@@ -62,6 +73,13 @@ def geocode_store_by_id(store_id: int) -> None:
         db.commit()
     finally:
         db.close()
+
+
+def store_geocode_query(store_name: str, location_text: str | None) -> str | None:
+    """The geocoding query used for a store; None when the store can't be geocoded yet."""
+    if not location_text:
+        return None
+    return f"{store_name}, {location_text}"
 
 
 def distance_km(

@@ -20,6 +20,22 @@ def extract_receipt_from_image(
     mime_type: str | None = None,
 ) -> tuple[str, ParsedReceipt]:
     """Extract structured receipt data using Gemini."""
+    raw_response = request_gemini_receipt_json(image_bytes, mime_type)
+    return receipt_from_gemini_response(raw_response)
+
+
+def receipt_from_gemini_response(raw_response: str) -> tuple[str, ParsedReceipt]:
+    """Turn Gemini's raw text response into (receipt text, parsed receipt)."""
+    data = parse_gemini_json(raw_response)
+    parsed = parsed_receipt_from_gemini_data(data)
+    return receipt_text_from_parsed_receipt(parsed), parsed
+
+
+def request_gemini_receipt_json(
+    image_bytes: bytes,
+    mime_type: str | None = None,
+) -> str:
+    """Send the receipt to Gemini and return its raw text response (the network boundary)."""
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError(
@@ -37,7 +53,7 @@ def extract_receipt_from_image(
         ) from exc
 
     gemini_image_bytes, gemini_mime_type = prepare_image_for_gemini(image_bytes, mime_type)
-    model = os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
+    model = gemini_model_name()
     client = genai.Client(api_key=api_key)
 
     try:
@@ -53,10 +69,11 @@ def extract_receipt_from_image(
     except Exception as exc:
         raise RuntimeError(gemini_request_error_message(exc)) from exc
 
-    raw_response = response.text or ""
-    data = parse_gemini_json(raw_response)
-    parsed = parsed_receipt_from_gemini_data(data)
-    return receipt_text_from_parsed_receipt(parsed), parsed
+    return response.text or ""
+
+
+def gemini_model_name() -> str:
+    return os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL).strip() or DEFAULT_GEMINI_MODEL
 
 
 def gemini_config_status() -> dict[str, str | bool | int]:

@@ -1,0 +1,9 @@
+{
+  "receipt": "IMG_4606",
+  "file": "IMG_4606.HEIC",
+  "file_sha256": "54d5b2e14a723080c8634830777c95eede513efbf17b525560f75c0dcc961f9e",
+  "prompt_sha256": "108fdcde1416923a05162db8eaac507047d92ec522e71f23f4749cea61d18f73",
+  "model": "gemini-3.5-flash",
+  "recorded_at": "2026-11-10T22:20:49+00:00",
+  "response_text": "```json\n{\n  \"store_name\": \"Save-On-Foods\",\n  \"store_location_text\": \"UBC\",\n  \"purchased_at\": \"2026-07-07\",\n  \"items\": [\n    {\n      \"name\": \"OGX Ros Mnt Xs Shamp\",\n      \"quantity\": null,\n      \"unit\": null,\n      \"unit_price\": null,\n      \"unit_price_unit\": null,\n      \"price\": 8.99,\n      \"source_line\": \"OGX Ros Mnt Xs Shamp 12.29 B\\n Card $8.99 Save -3.30\"\n    },\n    {\n      \"name\": \"OGX Rsm Mnt Xs Cond\",\n      \"quantity\": null,\n      \"unit\": null,\n      \"unit_price\": null,\n      \"unit_price_unit\": null,\n      \"price\": 8.99,\n      \"source_line\": \"OGX Rsm Mnt Xs Cond 12.29 B\\n Card $8.99 Save -3.30\"\n    },\n    {\n      \"name\": \"Pillsbury Cinn Rolls\",\n      \"quantity\": null,\n      \"unit\": null,\n      \"unit_price\": null,\n      \"unit_price_unit\": null,\n      \"price\": 4.99,\n      \"source_line\": \"Pillsbury Cinn Rolls 4.99\"\n    },\n    {\n      \"name\": \"Powerade\",\n      \"quantity\": \"4\",\n      \"unit\": \"ct\",\n      \"unit_price\": 3.29,\n      \"unit_price_unit\": null,\n      \"price\": 5.0,\n      \"source_line\": \"Powerade 13.16 G\\n 4 @ 3.29\\n Card Buy 4 Save -8.16\"\n    },\n    {\n      \"name\": \"Tostios Salsa\",\n      \"quantity\": \"2\",\n      \"unit\": \"ct\",\n      \"unit_price\": 5.99,\n      \"unit_price_unit\": null,\n      \"price\": 11.98,\n      \"source_line\": \"Tostios Salsa 11.98\\n 2 @ 5.99\"\n    }\n  ]\n}\n```"
+}

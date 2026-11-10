@@ -1,23 +1,30 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { AlertTriangle, Search } from "lucide-react";
+import { AlertTriangle, LocateFixed, MapPin, Search } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 import {
   CommunityPriceSummary,
   CompareResult,
+  SearchLocation,
   SearchResult,
   compareItems,
   formatMoney,
+  geocodePostalCode,
 } from "@/lib/api";
 
 export default function SearchPage() {
   const [query, setQuery] = useState("");
+  const [location, setLocation] = useState<SearchLocation | null>(null);
+  const [postalCode, setPostalCode] = useState("");
+  const [radiusKm, setRadiusKm] = useState(10);
   const [result, setResult] = useState<CompareResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [locationMessage, setLocationMessage] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
+  const [isLocating, setIsLocating] = useState(false);
   const { user, isLoading } = useAuth();
 
   async function handleSearch(event: FormEvent<HTMLFormElement>) {
@@ -32,11 +39,56 @@ export default function SearchPage() {
     setIsSearching(true);
 
     try {
-      setResult(await compareItems(query.trim()));
+      setResult(await compareItems(query.trim(), { location, radiusKm }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Search failed");
     } finally {
       setIsSearching(false);
+    }
+  }
+
+  function handleUseCurrentLocation() {
+    if (!navigator.geolocation) {
+      setError("Your browser does not support location lookup.");
+      return;
+    }
+
+    setIsLocating(true);
+    setError(null);
+    setLocationMessage(null);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocation({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        });
+        setLocationMessage("Using your current location for community prices.");
+        setIsLocating(false);
+      },
+      () => {
+        setError("Could not access your location. Try a postal code instead.");
+        setIsLocating(false);
+      },
+      { enableHighAccuracy: false, timeout: 10000 },
+    );
+  }
+
+  async function handlePostalCodeLookup() {
+    if (!postalCode.trim()) {
+      setError("Enter a postal code.");
+      return;
+    }
+
+    setIsLocating(true);
+    setError(null);
+    setLocationMessage(null);
+    try {
+      setLocation(await geocodePostalCode(postalCode.trim()));
+      setLocationMessage("Using your postal code for community prices.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not find that postal code.");
+    } finally {
+      setIsLocating(false);
     }
   }
 
@@ -69,22 +121,72 @@ export default function SearchPage() {
       ) : null}
 
       {user ? (
-        <form className="form-row" onSubmit={handleSearch}>
-          <input
-            aria-label="Item search"
-            type="search"
-            placeholder="Mangos, milk, spinach..."
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-          <button disabled={isSearching} type="submit">
-            <Search size={18} aria-hidden="true" />
-            {isSearching ? "Searching..." : "Search"}
-          </button>
-        </form>
+        <section className="panel stack">
+          <form className="form-row" onSubmit={handleSearch}>
+            <input
+              aria-label="Item search"
+              type="search"
+              placeholder="Mangos, milk, spinach..."
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <button disabled={isSearching} type="submit">
+              <Search size={18} aria-hidden="true" />
+              {isSearching ? "Searching..." : "Search"}
+            </button>
+          </form>
+
+          <div className="location-controls">
+            <div>
+              <label>
+                Community radius
+                <select
+                  value={radiusKm}
+                  onChange={(event) => setRadiusKm(Number(event.target.value))}
+                >
+                  <option value={5}>5 km</option>
+                  <option value={10}>10 km</option>
+                  <option value={25}>25 km</option>
+                </select>
+              </label>
+            </div>
+            <button
+              className="secondary"
+              disabled={isLocating}
+              type="button"
+              onClick={handleUseCurrentLocation}
+            >
+              <LocateFixed size={18} aria-hidden="true" />
+              {isLocating ? "Finding..." : "Use current location"}
+            </button>
+            <div className="postal-code-row">
+              <input
+                aria-label="Postal code"
+                placeholder="Postal code"
+                value={postalCode}
+                onChange={(event) => setPostalCode(event.target.value)}
+              />
+              <button
+                className="secondary"
+                disabled={isLocating}
+                type="button"
+                onClick={handlePostalCodeLookup}
+              >
+                <MapPin size={18} aria-hidden="true" />
+                Use postal code
+              </button>
+            </div>
+          </div>
+
+          <p className="muted">
+            My prices work without location. Community prices only appear after
+            you provide a location for distance filtering.
+          </p>
+        </section>
       ) : null}
 
       {error ? <p className="error">{error}</p> : null}
+      {locationMessage ? <p className="save-status">{locationMessage}</p> : null}
       {isSearching ? <p className="muted">Checking your saved prices...</p> : null}
 
       {result && !isSearching ? (
@@ -129,7 +231,7 @@ export default function SearchPage() {
           <SearchResultsTable results={result.matches} />
 
           <h2>Community prices</h2>
-          <CommunityPrices prices={result.community_prices} />
+          <CommunityPrices hasLocation={Boolean(location)} prices={result.community_prices} />
         </section>
       ) : null}
 
@@ -143,9 +245,23 @@ export default function SearchPage() {
   );
 }
 
-function CommunityPrices({ prices }: { prices: CommunityPriceSummary[] }) {
+function CommunityPrices({
+  hasLocation,
+  prices,
+}: {
+  hasLocation: boolean;
+  prices: CommunityPriceSummary[];
+}) {
+  if (!hasLocation) {
+    return (
+      <p className="empty-state">
+        Add your current location or postal code to see nearby community prices.
+      </p>
+    );
+  }
+
   if (prices.length === 0) {
-    return <p className="empty-state">No shared community prices found yet.</p>;
+    return <p className="empty-state">No nearby shared community prices found yet.</p>;
   }
 
   return (
@@ -158,9 +274,9 @@ function CommunityPrices({ prices }: { prices: CommunityPriceSummary[] }) {
           <header>
             <div>
               <h2>{price.store_name}</h2>
-              <p className="muted">
-                {price.store_location_text ?? "Location not provided"}
-              </p>
+              <a className="maps-link" href={price.maps_url} target="_blank" rel="noreferrer">
+                Show store in Maps
+              </a>
             </div>
             <div className="store-price-metrics">
               <span>
@@ -168,8 +284,8 @@ function CommunityPrices({ prices }: { prices: CommunityPriceSummary[] }) {
                 <strong>{formatCommunityComparisonPrice(price)}</strong>
               </span>
               <span>
-                Seen
-                <strong>{price.seen_at ?? "Recently"}</strong>
+                Distance
+                <strong>{price.distance_km} km</strong>
               </span>
             </div>
           </header>
@@ -183,7 +299,11 @@ function CommunityPrices({ prices }: { prices: CommunityPriceSummary[] }) {
               <strong>{formatMoney(price.price)}</strong>
             </span>
             <span>
-              Observations
+              Seen
+              <strong>{price.seen_at ?? "Recently"}</strong>
+            </span>
+            <span>
+              Shared prices
               <strong>{price.observations}</strong>
             </span>
           </div>

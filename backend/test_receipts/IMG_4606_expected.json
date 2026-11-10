@@ -1,0 +1,116 @@
+{
+  "store_name": "Save-On-Foods UBC",
+  "store_location_text": null,
+  "purchased_at": "2026-07-07",
+  "store": {
+    "chain": "Save-On-Foods",
+    "branch": "UBC",
+    "address": "5945 Berton Ave, Vancouver, BC V6S 0B3",
+    "latitude": 49.2548663,
+    "longitude": -123.2373477
+  },
+  "subtotal": 40.63,
+  "excluded_lines": [
+    {
+      "source_line": "*DEPOSIT 4 @ 0.10",
+      "amount": 0.4
+    },
+    {
+      "source_line": "*RECYCLE FEE 4 @ 0.07",
+      "amount": 0.28
+    }
+  ],
+  "notes": [
+    "No street address is printed on Save-On-Foods UBC receipts (store_location_text is null); the expected address/coordinates come from looking up the store name, see open question.",
+    "Coordinates from OpenStreetMap Nominatim (2026-11-10); compare within ~100 m."
+  ],
+  "items": [
+    {
+      "source_line": "OGX Ros Mnt Xs Shamp 12.29 Card $8.99 Save -3.30",
+      "name": "OGX Rosemary Mint Shampoo",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 8.99,
+      "group": "Shampoo",
+      "brand": "OGX",
+      "attributes": {
+        "variety": "rosemary mint",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "Card price $8.99",
+      "regular_price": 12.29
+    },
+    {
+      "source_line": "OGX Rsm Mnt Xs Cond 12.29 Card $8.99 Save -3.30",
+      "name": "OGX Rosemary Mint Conditioner",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 8.99,
+      "group": "Conditioner",
+      "brand": "OGX",
+      "attributes": {
+        "variety": "rosemary mint",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "Card price $8.99",
+      "regular_price": 12.29
+    },
+    {
+      "source_line": "Pillsbury Cinn Rolls 4.99",
+      "name": "Pillsbury Cinnamon Rolls",
+      "quantity": "1",
+      "unit": "ct",
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 4.99,
+      "group": "Cinnamon Rolls",
+      "brand": "Pillsbury",
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 4.99
+    },
+    {
+      "source_line": "Powerade 4 @ 3.29 13.16 Card Buy 4 Save -8.16",
+      "name": "Powerade",
+      "quantity": "4",
+      "unit": "ct",
+      "unit_price": 3.29,
+      "unit_price_unit": "ct",
+      "price": 5.0,
+      "group": "Sports Drink",
+      "brand": "Powerade",
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "Card buy 4 save $8.16",
+      "regular_price": 13.16
+    },
+    {
+      "source_line": "Tostitos Salsa 2 @ 5.99 11.98",
+      "name": "Tostitos Salsa",
+      "quantity": "2",
+      "unit": "ct",
+      "unit_price": 5.99,
+      "unit_price_unit": "ct",
+      "price": 11.98,
+      "group": "Salsa",
+      "brand": "Tostitos",
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 11.98
+    }
+  ]
+}

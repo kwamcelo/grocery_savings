@@ -1,0 +1,323 @@
+{
+  "store_name": "No Frills",
+  "store_location_text": "130-2083 Alma St, Vancouver, BC V6R 4N6",
+  "purchased_at": "2026-09-14",
+  "store": {
+    "chain": "No Frills",
+    "branch": "Vancouver Alma",
+    "address": "130-2083 Alma St, Vancouver, BC V6R 4N6",
+    "latitude": 49.2681802,
+    "longitude": -123.1859977
+  },
+  "subtotal": 113.08,
+  "excluded_lines": [],
+  "notes": [
+    "'SOFT LIGHT PLAIN' is light plain cream cheese and 'BM CHEESE STICK' is cheese bread sticks (confirmed by owner).",
+    "Coordinates from OpenStreetMap Nominatim (2026-11-10); compare within ~100 m."
+  ],
+  "items": [
+    {
+      "source_line": "AROY-D COCNUT MK 1.88",
+      "name": "Aroy-D Coconut Milk",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 1.88,
+      "group": "Coconut Milk",
+      "brand": "Aroy-D",
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 1.88
+    },
+    {
+      "source_line": "NN LIQUID HONEY 7.00",
+      "name": "No Name Liquid Honey",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 7.0,
+      "group": "Honey",
+      "brand": "No Name",
+      "attributes": {
+        "variety": "liquid",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 7.0
+    },
+    {
+      "source_line": "SOFT LIGHT PLAIN 4.89",
+      "name": "Light Plain Cream Cheese",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 4.89,
+      "group": "Cream Cheese",
+      "brand": null,
+      "attributes": {
+        "variety": "light plain",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 4.89
+    },
+    {
+      "source_line": "ORG YOG PLAIN 6.49",
+      "name": "Organic Plain Yogurt",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 6.49,
+      "group": "Yogurt",
+      "brand": null,
+      "attributes": {
+        "organic": true,
+        "variety": "plain"
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 6.49
+    },
+    {
+      "source_line": "PC GRAPE RED 7.99",
+      "name": "PC Red Grapes",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 7.99,
+      "group": "Grapes",
+      "brand": "PC",
+      "attributes": {
+        "variety": "red",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 7.99
+    },
+    {
+      "source_line": "FM ENG CUKE 3CT 3.99",
+      "name": "English Cucumbers 3ct",
+      "quantity": "3",
+      "unit": "ct",
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 3.99,
+      "group": "Cucumber",
+      "brand": "Farmer's Market",
+      "attributes": {
+        "variety": "English",
+        "count": 3,
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 3.99
+    },
+    {
+      "source_line": "ONION RED 0.325 kg @ $5.49/kg",
+      "name": "Red Onion",
+      "quantity": "0.325",
+      "unit": "kg",
+      "unit_price": 5.49,
+      "unit_price_unit": "kg",
+      "price": 1.78,
+      "group": "Onion",
+      "brand": null,
+      "attributes": {
+        "variety": "red",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 1.78
+    },
+    {
+      "source_line": "FRESH GARLIC 0.075 kg @ $11.00/kg",
+      "name": "Fresh Garlic",
+      "quantity": "0.075",
+      "unit": "kg",
+      "unit_price": 11.0,
+      "unit_price_unit": "kg",
+      "price": 0.82,
+      "group": "Garlic",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 0.82
+    },
+    {
+      "source_line": "GINGER ROOT 0.080 kg @ $4.37/kg",
+      "name": "Ginger Root",
+      "quantity": "0.08",
+      "unit": "kg",
+      "unit_price": 4.37,
+      "unit_price_unit": "kg",
+      "price": 0.35,
+      "group": "Ginger",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 0.35
+    },
+    {
+      "source_line": "TOV GH RED 1.450 kg @ $5.47/kg",
+      "name": "Tomatoes on the Vine, Greenhouse Red",
+      "quantity": "1.45",
+      "unit": "kg",
+      "unit_price": 5.47,
+      "unit_price_unit": "kg",
+      "price": 7.93,
+      "group": "Tomatoes",
+      "brand": null,
+      "attributes": {
+        "variety": "on the vine",
+        "greenhouse": true,
+        "color": "red",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 7.93
+    },
+    {
+      "source_line": "JPN SWT YAM 1.085 kg @ $7.69/kg",
+      "name": "Japanese Sweet Potato",
+      "quantity": "1.085",
+      "unit": "kg",
+      "unit_price": 7.69,
+      "unit_price_unit": "kg",
+      "price": 8.34,
+      "group": "Sweet Potato",
+      "brand": null,
+      "attributes": {
+        "variety": "Japanese",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 8.34
+    },
+    {
+      "source_line": "ORG BLUES 6.99",
+      "name": "Organic Blueberries",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 6.99,
+      "group": "Blueberries",
+      "brand": null,
+      "attributes": {
+        "organic": true
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 6.99
+    },
+    {
+      "source_line": "THIGHS 10.52",
+      "name": "Chicken Thighs",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 10.52,
+      "group": "Chicken Thighs",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 10.52
+    },
+    {
+      "source_line": "THIGHS 11.64",
+      "name": "Chicken Thighs",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 11.64,
+      "group": "Chicken Thighs",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 11.64
+    },
+    {
+      "source_line": "LEAN GROUND BEEF 24.49",
+      "name": "Lean Ground Beef",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 24.49,
+      "group": "Ground Beef",
+      "brand": null,
+      "attributes": {
+        "fat": "lean",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 24.49
+    },
+    {
+      "source_line": "BM CHEESE STICK 5.99",
+      "name": "Cheese Bread Sticks",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 5.99,
+      "group": "Cheese Bread",
+      "brand": null,
+      "attributes": {
+        "variety": "sticks",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 5.99
+    },
+    {
+      "source_line": "7' WHL WHT PITA 1.99",
+      "name": "7in Whole Wheat Pita",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 1.99,
+      "group": "Pita",
+      "brand": null,
+      "attributes": {
+        "variety": "whole wheat",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 1.99
+    }
+  ]
+}

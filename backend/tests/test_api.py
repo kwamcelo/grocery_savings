@@ -253,7 +253,12 @@ def test_compare_prices_excludes_other_users_public_items_for_private_phase(
     user = User(id="other-user", email="other@example.com")
     db_session.add(user)
     db_session.flush()
-    other_store = Store(name="Other Store", user_id=user.id)
+    other_store = Store(
+        name="Other Store",
+        user_id=user.id,
+        latitude=49.262,
+        longitude=-123.101,
+    )
     db_session.add(other_store)
     db_session.flush()
     other_receipt = Receipt(
@@ -292,7 +297,15 @@ def test_compare_prices_excludes_other_users_public_items_for_private_phase(
         date(2026, 6, 4),
     )
 
-    response = client.get("/items/compare", params={"name": "bananas"})
+    response = client.get(
+        "/items/compare",
+        params={
+            "name": "bananas",
+            "lat": 49.263,
+            "lng": -123.102,
+            "radius_km": 5,
+        },
+    )
 
     assert response.status_code == 200
     body = response.json()
@@ -301,6 +314,8 @@ def test_compare_prices_excludes_other_users_public_items_for_private_phase(
     assert body["community_prices"][0]["store_name"] == "Other Store"
     assert body["community_prices"][0]["product_name"] == "Bananas"
     assert body["community_prices"][0]["price"] == 0.99
+    assert body["community_prices"][0]["distance_km"] < 1
+    assert body["community_prices"][0]["maps_url"].startswith("https://www.google.com/maps")
     assert "receipt_id" not in body["community_prices"][0]
     assert "user_id" not in body["community_prices"][0]
 
@@ -344,13 +359,71 @@ def test_community_prices_exclude_other_users_private_items(
     )
     db_session.commit()
 
-    response = client.get("/items/compare", params={"name": "tomatoes"})
+    response = client.get(
+        "/items/compare",
+        params={
+            "name": "tomatoes",
+            "lat": 49.263,
+            "lng": -123.102,
+            "radius_km": 5,
+        },
+    )
 
     assert response.status_code == 200
     body = response.json()
     assert body["matches"] == []
     assert body["by_store"] == []
     assert body["community_prices"] == []
+
+
+def test_community_prices_require_search_location(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    product = NormalizedProduct(name="Apples", category="Produce")
+    db_session.add(product)
+    db_session.flush()
+    db_session.add(ProductAlias(normalized_product_id=product.id, alias="apples"))
+    user = User(id="other-user", email="other@example.com")
+    db_session.add(user)
+    db_session.flush()
+    other_store = Store(
+        name="Mapped Store",
+        user_id=user.id,
+        latitude=49.262,
+        longitude=-123.101,
+    )
+    db_session.add(other_store)
+    db_session.flush()
+    other_receipt = Receipt(
+        user_id=user.id,
+        store_id=other_store.id,
+        purchased_at=date(2026, 6, 3),
+        raw_text="Mapped Store\nApples 3.99",
+        share_prices_publicly=True,
+    )
+    db_session.add(other_receipt)
+    db_session.flush()
+    db_session.add(
+        ReceiptItem(
+            user_id=user.id,
+            receipt_id=other_receipt.id,
+            store_id=other_store.id,
+            normalized_product_id=product.id,
+            raw_item_name="Apples",
+            price=3.99,
+            quantity=1,
+            unit="kg",
+            purchased_at=date(2026, 6, 3),
+            is_public=True,
+        )
+    )
+    db_session.commit()
+
+    response = client.get("/items/compare", params={"name": "apples"})
+
+    assert response.status_code == 200
+    assert response.json()["community_prices"] == []
 
 
 def test_receipt_image_fixtures_are_uploadable_when_present(

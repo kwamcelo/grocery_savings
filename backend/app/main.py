@@ -3,7 +3,8 @@ from datetime import date
 from difflib import SequenceMatcher
 from typing import NamedTuple
 
-from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
+import httpx
+from fastapi import BackgroundTasks, Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session, selectinload
@@ -25,6 +26,7 @@ from .schemas import (
     CommunityPriceSummary,
     CompareResult,
     DeleteAccountResponse,
+    GeocodedLocation,
     NormalizationSuggestionRead,
     NormalizedProductRead,
     ParsedReceiptRead,
@@ -42,6 +44,7 @@ from .schemas import (
 from .services.ocr import extract_receipt_from_image, gemini_config_status
 from .services.parser import parse_receipt_text
 from .services.storage import save_upload
+from .services.geocoding import distance_km, geocode_address, geocode_store_by_id, maps_url
 
 
 app = FastAPI(title="Grocery Receipt Price Tracker API")
@@ -119,6 +122,25 @@ def delete_account(
     db.delete(current_user)
     db.commit()
     return DeleteAccountResponse(deleted=True, auth_account_deleted=auth_account_deleted)
+
+
+@app.get("/locations/geocode", response_model=GeocodedLocation)
+def geocode_location(
+    postal_code: str,
+    _current_user: User = Depends(get_current_user),
+) -> GeocodedLocation:
+    try:
+        result = geocode_address(postal_code)
+    except httpx.HTTPError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Could not look up that location. Please try again.",
+        ) from exc
+
+    if not result:
+        raise HTTPException(status_code=404, detail="Location not found.")
+
+    return GeocodedLocation(latitude=result.latitude, longitude=result.longitude)
 
 
 @app.get("/stores", response_model=list[StoreRead])
@@ -263,6 +285,7 @@ async def upload_receipt(
 @app.post("/receipts", response_model=ReceiptRead)
 def save_receipt(
     payload: SaveReceiptRequest,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> Receipt:
@@ -322,6 +345,8 @@ def save_receipt(
     receipt.items = receipt_items
 
     db.commit()
+    if store.location_text and store.latitude is None and store.longitude is None:
+        background_tasks.add_task(geocode_store_by_id, store.id)
     return load_receipt(db, receipt.id, current_user)
 
 
@@ -373,6 +398,9 @@ def search_items(
 @app.get("/items/compare", response_model=CompareResult)
 def compare_items(
     name: str,
+    lat: float | None = None,
+    lng: float | None = None,
+    radius_km: float | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> CompareResult:
@@ -393,19 +421,28 @@ def compare_items(
         )
         .where(or_(*filters), visible_item_filter(current_user))
     ).all()
-    community_rows = db.execute(
-        select(ReceiptItem, Store)
-        .join(Store, ReceiptItem.store_id == Store.id)
-        .outerjoin(
-            NormalizedProduct,
-            ReceiptItem.normalized_product_id == NormalizedProduct.id,
-        )
-        .where(
-            or_(*filters),
-            ReceiptItem.is_public.is_(True),
-            ReceiptItem.user_id != current_user.id,
-        )
-    ).all()
+    community_rows = []
+    if lat is not None and lng is not None and radius_km is not None and radius_km > 0:
+        public_rows = db.execute(
+            select(ReceiptItem, Store)
+            .join(Store, ReceiptItem.store_id == Store.id)
+            .outerjoin(
+                NormalizedProduct,
+                ReceiptItem.normalized_product_id == NormalizedProduct.id,
+            )
+            .where(
+                or_(*filters),
+                ReceiptItem.is_public.is_(True),
+                ReceiptItem.user_id != current_user.id,
+                Store.latitude.is_not(None),
+                Store.longitude.is_not(None),
+            )
+        ).all()
+        community_rows = [
+            (item, store)
+            for item, store in public_rows
+            if distance_km(lat, lng, store.latitude, store.longitude) <= radius_km
+        ]
 
     search_results = [to_search_result(item, store) for item, store in rows]
     search_results.sort(
@@ -421,7 +458,7 @@ def compare_items(
         query=name,
         matches=search_results,
         by_store=summaries,
-        community_prices=build_community_price_summaries(community_rows),
+        community_prices=build_community_price_summaries(community_rows, lat, lng),
     )
 
 
@@ -677,6 +714,8 @@ def build_store_price_summaries(
 
 def build_community_price_summaries(
     rows: list[tuple[ReceiptItem, Store]],
+    latitude: float | None,
+    longitude: float | None,
 ) -> list[CommunityPriceSummary]:
     grouped: dict[tuple[int, int | None], tuple[Store, list[ReceiptItem]]] = {}
     for item, store in rows:
@@ -698,7 +737,6 @@ def build_community_price_summaries(
             CommunityPriceSummary(
                 product_name=most_recent.name,
                 store_name=store.name,
-                store_location_text=store.location_text,
                 price=round(most_recent.price, 2),
                 unit_price=comparison.unit_price,
                 unit_price_label=comparison.unit_price_label,
@@ -708,6 +746,20 @@ def build_community_price_summaries(
                 comparison_warning=comparison.warning,
                 seen_at=most_recent.purchased_at,
                 observations=len(items),
+                distance_km=round(
+                    distance_km(latitude, longitude, store.latitude, store.longitude),
+                    1,
+                )
+                if (
+                    latitude is not None
+                    and longitude is not None
+                    and store.latitude is not None
+                    and store.longitude is not None
+                )
+                else 0,
+                maps_url=maps_url(store.latitude, store.longitude)
+                if store.latitude is not None and store.longitude is not None
+                else "",
             )
         )
 

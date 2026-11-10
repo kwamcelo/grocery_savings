@@ -127,7 +127,6 @@ export type StorePriceSummary = {
 export type CommunityPriceSummary = {
   product_name: string;
   store_name: string;
-  store_location_text: string | null;
   price: number;
   unit_price: number | null;
   unit_price_label: string | null;
@@ -137,6 +136,8 @@ export type CommunityPriceSummary = {
   comparison_warning: string | null;
   seen_at: string | null;
   observations: number;
+  distance_km: number;
+  maps_url: string;
 };
 
 export type CompareResult = {
@@ -195,6 +196,11 @@ export type Account = {
 export type DeleteAccountResult = {
   deleted: boolean;
   auth_account_deleted: boolean;
+};
+
+export type SearchLocation = {
+  latitude: number;
+  longitude: number;
 };
 
 export async function fetchAccount(): Promise<Account> {
@@ -303,8 +309,31 @@ export async function fetchProductPriceHistory(productId: number): Promise<Produ
   return response.json();
 }
 
-export async function compareItems(name: string): Promise<CompareResult> {
-  const response = await fetch(`${API_URL}/items/compare?name=${encodeURIComponent(name)}`, {
+export async function geocodePostalCode(postalCode: string): Promise<SearchLocation> {
+  const response = await fetch(
+    `${API_URL}/locations/geocode?postal_code=${encodeURIComponent(postalCode)}`,
+    {
+      headers: await authHeaders(),
+    },
+  );
+  if (!response.ok) {
+    throw new Error("Unable to find that location");
+  }
+  return response.json();
+}
+
+export async function compareItems(
+  name: string,
+  options: { location?: SearchLocation | null; radiusKm?: number } = {},
+): Promise<CompareResult> {
+  const params = new URLSearchParams({ name });
+  if (options.location && options.radiusKm) {
+    params.set("lat", String(options.location.latitude));
+    params.set("lng", String(options.location.longitude));
+    params.set("radius_km", String(options.radiusKm));
+  }
+
+  const response = await fetch(`${API_URL}/items/compare?${params.toString()}`, {
     headers: await authHeaders(),
   });
   if (!response.ok) {

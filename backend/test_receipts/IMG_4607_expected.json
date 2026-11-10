@@ -1,0 +1,201 @@
+{
+  "store_name": "No Frills",
+  "store_location_text": "130-2083 Alma St, Vancouver, BC V6R 4N6",
+  "purchased_at": "2026-07-01",
+  "store": {
+    "chain": "No Frills",
+    "branch": "Vancouver Alma",
+    "address": "130-2083 Alma St, Vancouver, BC V6R 4N6",
+    "latitude": 49.2681802,
+    "longitude": -123.1859977
+  },
+  "subtotal": 53.27,
+  "excluded_lines": [],
+  "notes": [
+    "Date printed as 26/07/01 (YY/MM/DD), so 2026-07-01.",
+    "'SINGLE RAIN PTP' is 5 Gum Spearmint Rain (barcode 0064900408380, looked up on Open Food Facts).",
+    "Coordinates from OpenStreetMap Nominatim (2026-11-10); compare within ~100 m."
+  ],
+  "items": [
+    {
+      "source_line": "DAWN PLAT FRESH 5.00",
+      "name": "Dawn Platinum Fresh",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 5.0,
+      "group": "Dish Soap",
+      "brand": "Dawn",
+      "attributes": {
+        "variety": "platinum fresh",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 5.0
+    },
+    {
+      "source_line": "CARN EVAP MILK 2.00",
+      "name": "Carnation Evaporated Milk",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 2.0,
+      "group": "Evaporated Milk",
+      "brand": "Carnation",
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 2.0
+    },
+    {
+      "source_line": "LYSOL APC LEMON 5.00",
+      "name": "Lysol All-Purpose Cleaner Lemon",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 5.0,
+      "group": "All-Purpose Cleaner",
+      "brand": "Lysol",
+      "attributes": {
+        "scent": "lemon",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 5.0
+    },
+    {
+      "source_line": "LAYS KETCHUP 2.75",
+      "name": "Lay's Ketchup Chips",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 2.75,
+      "group": "Potato Chips",
+      "brand": "Lay's",
+      "attributes": {
+        "flavor": "ketchup",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 2.75
+    },
+    {
+      "source_line": "SINGLE RAIN PTP 2.00",
+      "name": "5 Gum Spearmint Rain",
+      "quantity": "1",
+      "unit": "ct",
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 2.0,
+      "group": "Chewing Gum",
+      "brand": "5 Gum",
+      "attributes": {
+        "flavor": "spearmint rain",
+        "sugar_free": true,
+        "count": 15,
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 2.0
+    },
+    {
+      "source_line": "BROCC CROWNS 0.290 kg @ $8.80/kg",
+      "name": "Broccoli Crowns",
+      "quantity": "0.29",
+      "unit": "kg",
+      "unit_price": 8.8,
+      "unit_price_unit": "kg",
+      "price": 2.55,
+      "group": "Broccoli",
+      "brand": null,
+      "attributes": {
+        "variety": "crowns",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 2.55
+    },
+    {
+      "source_line": "LETTUCE GRN LEAF 3.99",
+      "name": "Green Leaf Lettuce",
+      "quantity": "1",
+      "unit": "ct",
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 3.99,
+      "group": "Lettuce",
+      "brand": null,
+      "attributes": {
+        "variety": "green leaf",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 3.99
+    },
+    {
+      "source_line": "BLUEBERRIES 12OZ 4.99",
+      "name": "Blueberries 12oz",
+      "quantity": "12",
+      "unit": "oz",
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 4.99,
+      "group": "Blueberries",
+      "brand": null,
+      "attributes": {
+        "size": 12,
+        "size_unit": "oz",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 4.99
+    },
+    {
+      "source_line": "CERV LTN MOIST 22.99",
+      "name": "CeraVe Moisturizing Lotion",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 22.99,
+      "group": "Body Lotion",
+      "brand": "CeraVe",
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 22.99
+    },
+    {
+      "source_line": "NN RW SHOT GLASS 2.00",
+      "name": "No Name Shot Glass",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 2.0,
+      "group": "Shot Glass",
+      "brand": "No Name",
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 2.0
+    }
+  ]
+}

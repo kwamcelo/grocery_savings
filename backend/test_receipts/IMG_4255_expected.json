@@ -1,195 +1,343 @@
 {
-  "store_name": "Kim's MART",
-  "store_location_text": "519, 523 E Broadway, Vancouver, BC V5T1X4",
+  "store_name": "Kim's Mart",
+  "store_location_text": "519, 523 E. Broadway, Vancouver, BC V5T 1X4",
   "purchased_at": "2026-05-19",
-  "raw_text": "Demo Market\nMilk 2L 4.99",
+  "store": {
+    "chain": "Kim's Mart",
+    "branch": null,
+    "address": "519, 523 E. Broadway, Vancouver, BC V5T 1X4",
+    "latitude": 49.2626876,
+    "longitude": -123.0924045
+  },
+  "subtotal": 71.5,
+  "excluded_lines": [
+    {
+      "source_line": "Bottle Deposit",
+      "amount": 0.1
+    },
+    {
+      "source_line": "Env. Fee",
+      "amount": 0.02
+    },
+    {
+      "source_line": "Bottle Deposit",
+      "amount": 0.1
+    },
+    {
+      "source_line": "Env. Fee",
+      "amount": 0.13
+    }
+  ],
+  "notes": [
+    "GingerAle must land in 'Ginger Ale', never 'Ginger'.",
+    "Hot&Spicy noodle brand isn't printed (item code NBM21000).",
+    "MEAT lines carry no cut or weight (정육 just means butcher/meat); expected to be flagged for review.",
+    "Coordinates from OpenStreetMap Nominatim (2026-11-10); compare within ~100 m."
+  ],
   "items": [
     {
+      "source_line": "GingerAle, Canada Dry 355ml 1.29",
       "name": "GingerAle, Canada Dry",
       "quantity": "355",
       "unit": "ml",
       "unit_price": null,
       "unit_price_unit": null,
       "price": 1.29,
-      "source_line": "GingerAle, Canada Dry 355ml 1.29",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Ginger Ale",
+      "brand": "Canada Dry",
+      "attributes": {
+        "size": 355,
+        "size_unit": "ml",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 1.29
     },
     {
+      "source_line": "MEAT 10.71",
       "name": "MEAT",
       "quantity": null,
       "unit": null,
       "unit_price": null,
       "unit_price_unit": null,
       "price": 10.71,
-      "source_line": "MEAT 10.71",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Meat",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": true,
+      "deal": null,
+      "regular_price": 10.71
     },
     {
+      "source_line": "MEAT 10.07",
       "name": "MEAT",
       "quantity": null,
       "unit": null,
       "unit_price": null,
       "unit_price_unit": null,
       "price": 10.07,
-      "source_line": "MEAT 10.07",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Meat",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": true,
+      "deal": null,
+      "regular_price": 10.07
     },
     {
+      "source_line": "MEAT 5.00",
       "name": "MEAT",
       "quantity": null,
       "unit": null,
       "unit_price": null,
       "unit_price_unit": null,
-      "price": 5.00,
-      "source_line": "MEAT 5.00",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "price": 5.0,
+      "group": "Meat",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": true,
+      "deal": null,
+      "regular_price": 5.0
     },
     {
+      "source_line": "MEAT 5.58",
       "name": "MEAT",
       "quantity": null,
       "unit": null,
       "unit_price": null,
       "unit_price_unit": null,
       "price": 5.58,
-      "source_line": "MEAT 5.58",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Meat",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": true,
+      "deal": null,
+      "regular_price": 5.58
     },
     {
+      "source_line": "MEAT 5.32",
       "name": "MEAT",
       "quantity": null,
       "unit": null,
       "unit_price": null,
       "unit_price_unit": null,
       "price": 5.32,
-      "source_line": "MEAT 5.32",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Meat",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": true,
+      "deal": null,
+      "regular_price": 5.32
     },
     {
+      "source_line": "Hot&Spicy Noodle 80G*5 3.99",
       "name": "Hot&Spicy Noodle 80Gx5",
-      "quantity": "1",
-      "unit": null,
+      "quantity": "5",
+      "unit": "ct",
       "unit_price": null,
       "unit_price_unit": null,
       "price": 3.99,
-      "source_line": "Hot&Spicy Noodle 80G*5 3.99",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Instant Noodles",
+      "brand": null,
+      "attributes": {
+        "flavor": "hot & spicy",
+        "size": 80,
+        "size_unit": "g",
+        "count": 5,
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 3.99
     },
     {
+      "source_line": "Ramune melon 200 ml 1.99",
       "name": "Ramune melon",
       "quantity": "200",
       "unit": "ml",
       "unit_price": null,
       "unit_price_unit": null,
       "price": 1.99,
-      "source_line": "Ramune melon 200 ml 1.99",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Ramune",
+      "brand": "Ramune",
+      "attributes": {
+        "flavor": "melon",
+        "size": 200,
+        "size_unit": "ml",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 1.99
     },
     {
+      "source_line": "Sweet Potato 1.81 lb @ $1.99/lb",
       "name": "Sweet Potato",
       "quantity": "1.81",
       "unit": "lb",
       "unit_price": 1.99,
       "unit_price_unit": "lb",
-      "price": 3.60,
-      "source_line": "Sweet Potato 1.81 lb @ $1.99/lb 3.60",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "price": 3.6,
+      "group": "Sweet Potato",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 3.6
     },
     {
+      "source_line": "Broccoli 1.32 lb @ $3.49/lb",
       "name": "Broccoli",
       "quantity": "1.32",
       "unit": "lb",
       "unit_price": 3.49,
       "unit_price_unit": "lb",
       "price": 4.61,
-      "source_line": "Broccoli 1.32 lb @ $3.49/lb 4.61",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Broccoli",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 4.61
     },
     {
+      "source_line": "Sweet Mandarins 2lbs Rascals 4.99",
       "name": "Sweet Mandarins 2lbs",
       "quantity": "2",
       "unit": "lb",
       "unit_price": null,
       "unit_price_unit": null,
       "price": 4.99,
-      "source_line": "Sweet Mandarins 2lbs 4.99",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Mandarins",
+      "brand": "Rascals",
+      "attributes": {
+        "size": 2,
+        "size_unit": "lb",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 4.99
     },
     {
+      "source_line": "Yellow Jumbo Onion 0.99 lb @ $0.99/lb",
       "name": "Yellow Jumbo Onion",
       "quantity": "0.99",
       "unit": "lb",
       "unit_price": 0.99,
       "unit_price_unit": "lb",
       "price": 0.98,
-      "source_line": "Yellow Jumbo Onion 0.99 lb @ $0.99/lb 0.98",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Onion",
+      "brand": null,
+      "attributes": {
+        "variety": "yellow",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 0.98
     },
     {
+      "source_line": "Lemon 3 @ $0.69 Multiple Item 3 @ $1.99",
       "name": "Lemon",
       "quantity": "3",
       "unit": "ct",
       "unit_price": 0.69,
       "unit_price_unit": "ct",
       "price": 1.99,
-      "source_line": "Lemon 3 @ $0.69 1.99 Multiple item 3 @ 1.99",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Lemon",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "3 for $1.99",
+      "regular_price": 2.07
     },
     {
+      "source_line": "Avocado 2 @ $1.99 Multiple Item 2 @ $2.99",
       "name": "Avocado",
       "quantity": "2",
       "unit": "ct",
       "unit_price": 1.99,
       "unit_price_unit": "ct",
       "price": 2.99,
-      "source_line": "Avocado 2 @ $1.99 2.99 Multiple item 2 @ 1.99",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Avocado",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "2 for $2.99",
+      "regular_price": 3.98
     },
     {
+      "source_line": "Yellow Potato 1.31 lb @ $1.99/lb",
       "name": "Yellow Potato",
       "quantity": "1.31",
       "unit": "lb",
       "unit_price": 1.99,
       "unit_price_unit": "lb",
       "price": 2.61,
-      "source_line": "Yellow Potato 1.31 lb @ $1.99/lb 2.61",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Potato",
+      "brand": null,
+      "attributes": {
+        "variety": "yellow",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 2.61
     },
     {
+      "source_line": "Ginger 0.22 lb @ $1.99/lb",
       "name": "Ginger",
       "quantity": "0.22",
       "unit": "lb",
       "unit_price": 1.99,
       "unit_price_unit": "lb",
       "price": 0.44,
-      "source_line": "Ginger 0.22 lb @ $1.99/lb 0.44",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Ginger",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 0.44
     },
     {
+      "source_line": "Golden Valley Egg 12 4.99",
       "name": "Golden Valley Egg 12",
       "quantity": "12",
       "unit": "ct",
       "unit_price": null,
       "unit_price_unit": null,
       "price": 4.99,
-      "source_line": "Golden Valley Egg 12 4.99",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Eggs",
+      "brand": "Golden Valley",
+      "attributes": {
+        "color": "white",
+        "count": 12,
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 4.99
     }
   ]
 }

@@ -396,7 +396,7 @@ function renderSuggestion(
       <span>
         <strong>{item.suggestion.product_name}</strong>
         <small>
-          {Math.round(item.suggestion.score * 100)}% match on "{item.suggestion.matched_on}"
+          {Math.round(item.suggestion.score * 100)}% match on &ldquo;{item.suggestion.matched_on}&rdquo;
         </small>
       </span>
       <span className="suggestion-actions">

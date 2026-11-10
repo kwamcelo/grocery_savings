@@ -8,7 +8,7 @@ import { validateNewPassword } from "@/lib/password";
 import { supabase } from "@/lib/supabase";
 
 export default function AccountPage() {
-  const { isConfigured, isLoading, user, signOut } = useAuth();
+  const { isConfigured, isLoading, user } = useAuth();
   const [authMode, setAuthMode] = useState<"sign-in" | "sign-up" | "forgot-password">(
     "sign-in",
   );

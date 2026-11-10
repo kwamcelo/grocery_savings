@@ -9,9 +9,11 @@ npm install
 npm run dev     # http://localhost:3000
 npm run build
 npm run lint
+npm test        # Vitest + React Testing Library (jsdom), runs once
+npx vitest      # watch mode
 ```
 
-No test runner is configured for the frontend yet.
+Tests live in `*.test.ts(x)` files (e.g. `tests/smoke.test.tsx`); setup is `vitest.config.mts` + `vitest.setup.ts` (jest-dom matchers). ESLint uses `eslint.config.mjs` (`next/core-web-vitals` + `next/typescript`). The whole repo's CI gate is `scripts/ci.sh` (see root `CLAUDE.md`).
 
 ## Architecture
 

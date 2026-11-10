@@ -21,10 +21,11 @@ on:
 jobs:
   golden:
     runs-on: ubuntu-latest
-    # Informational until the corpus passes: mismatches show in the job summary without
-    # blocking. Set the repository variable GOLDEN_BLOCKING=true to make failures block.
-    continue-on-error: ${{ vars.GOLDEN_BLOCKING != 'true' }}
+    # Informational until the corpus passes: mismatches show in the job summary and as a
+    # warning, and the check stays green. Set the repository variable GOLDEN_BLOCKING=true
+    # to make mismatches fail the check.
     env:
+      GOLDEN_BLOCKING: ${{ vars.GOLDEN_BLOCKING }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
     steps:
@@ -66,4 +67,8 @@ jobs:
             cat "$GOLDEN_REPORT" 2>/dev/null || echo "(no report written)"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          if [[ $status -ne 0 && "$GOLDEN_BLOCKING" != "true" ]]; then
+            echo "::warning title=Golden receipts::Golden tier found mismatches (informational; see the job summary)."
+            exit 0
+          fi
           exit $status

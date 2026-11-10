@@ -29,6 +29,16 @@ cd frontend
 npm run dev
 ```
 
+## CI gate
+
+`scripts/ci.sh` is the single gate, run locally and by GitHub Actions on every PR/push to main (`.github/workflows/ci.yml`): locked-test check, backend `pytest` (replay tier), frontend `npm run lint`, `npm test` (Vitest), `npm run build`. It needs `backend/.venv` (or an active env) with `requirements.txt` and `frontend/node_modules` installed. Run it before opening a PR:
+
+```bash
+scripts/ci.sh
+```
+
+The golden tier (real Gemini/geocoding against `backend/test_receipts/`) is separate: `cd backend && pytest -m golden` locally, or the "Golden receipts" workflow (manual dispatch, and on PRs touching extraction/geocoding/corpus paths). Files listed in `locked-tests.txt` are locked acceptance tests: CI fails if a branch modifies, deletes or renames them; the list can only be appended to.
+
 Backend env vars live in `backend/.env` (copy from `.env.example`); frontend env vars in `frontend/.env.local` (copy from `.env.local.example`). Both need matching Supabase project settings (`SUPABASE_URL`/key on the backend, `NEXT_PUBLIC_SUPABASE_URL`/key on the frontend) for auth to work end-to-end.
 
 ## Cross-cutting architecture

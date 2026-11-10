@@ -189,28 +189,34 @@ The current parser is simple and modular. It looks for:
 
 ## Testing
 
-Run backend tests:
+One script runs every check, locally and in GitHub Actions on each PR:
 
 ```bash
-cd backend
-python3 -m pytest
+# once: backend/.venv with requirements.txt, and `npm ci` in frontend/
+scripts/ci.sh
 ```
 
-Current coverage includes:
+It runs the locked-test check, backend `pytest`, frontend lint, Vitest and the production build.
 
-- receipt parsing
-- authenticated request handling through test-user dependency overrides
-- saving reviewed receipts
-- product search
-- unit-aware price comparison
-- receipt fixture uploads from `backend/test_receipts/`
-
-Run frontend checks:
+Backend tests (`cd backend`):
 
 ```bash
-cd frontend
-npm run build
+pytest                                   # replay tier: no network, no API keys
+pytest -m golden                         # golden tier: real Gemini + geocoding vs expected files
+python -m tests.recordings --record      # re-record Gemini + geocoding responses (real API calls)
+python -m tests.recordings --check       # offline check for missing/stale recordings
 ```
+
+The receipt corpus lives in `backend/test_receipts/` (an image plus `<name>_expected.json`
+per receipt). Gemini and geocoding responses for it are committed in
+`backend/tests/recordings/` and replayed by the default test run. The golden tier needs
+`GEMINI_API_KEY` and `GOOGLE_MAPS_API_KEY` and skips without them; on GitHub it runs as the
+"Golden receipts" workflow (manually, and on PRs touching extraction, geocoding or the corpus).
+
+Frontend tests (`cd frontend`): `npm test` (Vitest + React Testing Library).
+
+Test files listed in `locked-tests.txt` are locked acceptance tests: CI fails if a branch
+modifies, deletes or renames them (`python3 scripts/check_locked_tests.py --base origin/main`).
 
 ## Future Improvements
 

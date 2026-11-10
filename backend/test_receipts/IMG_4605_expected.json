@@ -1,0 +1,72 @@
+{
+  "store_name": "Aria Market",
+  "store_location_text": "837 Bidwell St, Vancouver, BC V6G 2J7",
+  "purchased_at": "2026-07-05",
+  "store": {
+    "chain": "Aria Market",
+    "branch": null,
+    "address": "837 Bidwell St, Vancouver, BC V6G 2J7",
+    "latitude": 49.2902777,
+    "longitude": -123.1344236
+  },
+  "subtotal": 13.35,
+  "excluded_lines": [],
+  "notes": [
+    "'SCL' is the scale prefix, not part of the product name.",
+    "Coordinates from OpenStreetMap Nominatim (2026-11-10); compare within ~100 m."
+  ],
+  "items": [
+    {
+      "source_line": "SCL POTATO WHITE 1.49 lb @ $1.69/lb",
+      "name": "Potato White",
+      "quantity": "1.49",
+      "unit": "lb",
+      "unit_price": 1.69,
+      "unit_price_unit": "lb",
+      "price": 2.52,
+      "group": "Potato",
+      "brand": null,
+      "attributes": {
+        "variety": "white",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 2.52
+    },
+    {
+      "source_line": "SCL POTATO SWEET 1.06 lb @ $1.99/lb",
+      "name": "Sweet Potato",
+      "quantity": "1.06",
+      "unit": "lb",
+      "unit_price": 1.99,
+      "unit_price_unit": "lb",
+      "price": 2.11,
+      "group": "Sweet Potato",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 2.11
+    },
+    {
+      "source_line": "2.49 CHICKEN DRUMSTICKS 2.50 lb @ $3.49/lb",
+      "name": "Chicken Drumsticks",
+      "quantity": "2.5",
+      "unit": "lb",
+      "unit_price": 3.49,
+      "unit_price_unit": "lb",
+      "price": 8.72,
+      "group": "Chicken Drumsticks",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 8.72
+    }
+  ]
+}

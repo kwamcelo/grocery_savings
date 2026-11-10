@@ -29,7 +29,16 @@ class StoreRead(BaseModel):
     user_id: str | None
     name: str
     location_text: str | None
+    latitude: float | None
+    longitude: float | None
+    geocoded_at: datetime | None
+    maps_place_id: str | None
     created_at: datetime
+
+
+class GeocodedLocation(BaseModel):
+    latitude: float
+    longitude: float
 
 
 class ProductAliasRead(BaseModel):
@@ -220,7 +229,6 @@ class StorePriceSummary(BaseModel):
 class CommunityPriceSummary(BaseModel):
     product_name: str
     store_name: str
-    store_location_text: str | None
     price: float
     unit_price: float | None = None
     unit_price_label: str | None = None
@@ -230,6 +238,8 @@ class CommunityPriceSummary(BaseModel):
     comparison_warning: str | None = None
     seen_at: date | None
     observations: int
+    distance_km: float
+    maps_url: str
 
 
 class CompareResult(BaseModel):

@@ -1,0 +1,382 @@
+{
+  "store_name": "No Frills",
+  "store_location_text": "130-2083 Alma St, Vancouver, BC V6R 4N6",
+  "purchased_at": "2026-11-05",
+  "store": {
+    "chain": "No Frills",
+    "branch": "Vancouver Alma",
+    "address": "130-2083 Alma St, Vancouver, BC V6R 4N6",
+    "latitude": 49.2681802,
+    "longitude": -123.1859977
+  },
+  "subtotal": 117.71,
+  "excluded_lines": [
+    {
+      "source_line": "RECYCLING FEE",
+      "amount": 0.07
+    },
+    {
+      "source_line": "DEPOSIT 1",
+      "amount": 0.1
+    }
+  ],
+  "notes": [
+    "'SANT ORIG NAAN' brand is unclear, but it is original naan (confirmed by owner).",
+    "Coordinates from OpenStreetMap Nominatim (2026-11-10); compare within ~100 m."
+  ],
+  "items": [
+    {
+      "source_line": "DORI CHIPS 4.49",
+      "name": "Doritos Chips",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 4.49,
+      "group": "Tortilla Chips",
+      "brand": "Doritos",
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 4.49
+    },
+    {
+      "source_line": "FIB1 CINN SNK 3.00",
+      "name": "Fibre 1 Cinnamon Snack Bars",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 3.0,
+      "group": "Snack Bars",
+      "brand": "Fibre 1",
+      "attributes": {
+        "flavor": "cinnamon",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 3.0
+    },
+    {
+      "source_line": "COCA-COLA CL BTL 2.75",
+      "name": "Coca-Cola Classic Bottle",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 2.75,
+      "group": "Cola",
+      "brand": "Coca-Cola",
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 2.75
+    },
+    {
+      "source_line": "BRLL PASTA RIGAT 2.50",
+      "name": "Barilla Rigatoni",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 2.5,
+      "group": "Pasta",
+      "brand": "Barilla",
+      "attributes": {
+        "variety": "rigatoni",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 2.5
+    },
+    {
+      "source_line": "NRDS GMCL GUMY L 3.79",
+      "name": "Nerds Gummy Clusters",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 3.79,
+      "group": "Candy",
+      "brand": "Nerds",
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 3.79
+    },
+    {
+      "source_line": "SPCY BTTER CHICK 4.99",
+      "name": "Spicy Butter Chicken Sauce",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 4.99,
+      "group": "Butter Chicken Sauce",
+      "brand": null,
+      "attributes": {
+        "flavor": "spicy",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 4.99
+    },
+    {
+      "source_line": "ARMS PROT MRB SH 5.50",
+      "name": "Armstrong Protein Marble Shredded Cheese",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 5.5,
+      "group": "Shredded Cheese",
+      "brand": "Armstrong",
+      "attributes": {
+        "variety": "marble",
+        "high_protein": true,
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 5.5
+    },
+    {
+      "source_line": "FN AVOCADO BAG 3.58",
+      "name": "Avocado Bag",
+      "quantity": "1",
+      "unit": "bag",
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 3.58,
+      "group": "Avocado",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 3.58
+    },
+    {
+      "source_line": "BROCC CROWNS 0.630 kg @ $6.59/kg",
+      "name": "Broccoli Crowns",
+      "quantity": "0.63",
+      "unit": "kg",
+      "unit_price": 6.59,
+      "unit_price_unit": "kg",
+      "price": 4.15,
+      "group": "Broccoli",
+      "brand": null,
+      "attributes": {
+        "variety": "crowns",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 4.15
+    },
+    {
+      "source_line": "LIME 1.00",
+      "name": "Lime",
+      "quantity": "1",
+      "unit": "ct",
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 1.0,
+      "group": "Lime",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 1.0
+    },
+    {
+      "source_line": "SWEET POTATO 1.285 kg @ $4.39/kg",
+      "name": "Sweet Potato",
+      "quantity": "1.285",
+      "unit": "kg",
+      "unit_price": 4.39,
+      "unit_price_unit": "kg",
+      "price": 5.64,
+      "group": "Sweet Potato",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 5.64
+    },
+    {
+      "source_line": "PINK LADY APPLE 0.390 kg @ $4.41/kg",
+      "name": "Pink Lady Apple",
+      "quantity": "0.39",
+      "unit": "kg",
+      "unit_price": 4.41,
+      "unit_price_unit": "kg",
+      "price": 1.72,
+      "group": "Apples",
+      "brand": null,
+      "attributes": {
+        "variety": "Pink Lady",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 1.72
+    },
+    {
+      "source_line": "TOV GH RED 0.430 kg @ $5.47/kg",
+      "name": "Tomatoes on the Vine, Greenhouse Red",
+      "quantity": "0.43",
+      "unit": "kg",
+      "unit_price": 5.47,
+      "unit_price_unit": "kg",
+      "price": 2.35,
+      "group": "Tomatoes",
+      "brand": null,
+      "attributes": {
+        "variety": "on the vine",
+        "greenhouse": true,
+        "color": "red",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 2.35
+    },
+    {
+      "source_line": "CILANTRO 1.29",
+      "name": "Cilantro",
+      "quantity": "1",
+      "unit": "ct",
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 1.29,
+      "group": "Cilantro",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 1.29
+    },
+    {
+      "source_line": "THIGHS 11.70",
+      "name": "Chicken Thighs",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 11.7,
+      "group": "Chicken Thighs",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 11.7
+    },
+    {
+      "source_line": "THIGHS 12.38",
+      "name": "Chicken Thighs",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 12.38,
+      "group": "Chicken Thighs",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 12.38
+    },
+    {
+      "source_line": "STRIPLOIN STEAK 14.16 ARCP -2.83",
+      "name": "Striploin Steak",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 11.33,
+      "group": "Beef Steak",
+      "brand": null,
+      "attributes": {
+        "cut": "striploin",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "$2.83 off",
+      "regular_price": 14.16
+    },
+    {
+      "source_line": "PORK CHOP FFRY 13.33 ARCP -2.67",
+      "name": "Pork Chops Family Pack",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 10.66,
+      "group": "Pork Chops",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "$2.67 off",
+      "regular_price": 13.33
+    },
+    {
+      "source_line": "LEAN GROUND BEEF 22.72",
+      "name": "Lean Ground Beef",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 22.72,
+      "group": "Ground Beef",
+      "brand": null,
+      "attributes": {
+        "fat": "lean",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 22.72
+    },
+    {
+      "source_line": "SANT ORIG NAAN 2.00",
+      "name": "Original Naan",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 2.0,
+      "group": "Naan",
+      "brand": null,
+      "attributes": {
+        "variety": "original",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 2.0
+    }
+  ]
+}

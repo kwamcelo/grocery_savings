@@ -1,184 +1,312 @@
 {
   "store_name": "Kim's Mart",
   "store_location_text": "519, 523 E. Broadway, Vancouver, BC V5T 1X4",
-  "purchased_at": null,
-  "raw_text": "Kim's Mart\n519, 523 E. Broadway, Vancouver, BC V5T 1X4",
+  "purchased_at": "2026-06-03",
+  "store": {
+    "chain": "Kim's Mart",
+    "branch": null,
+    "address": "519, 523 E. Broadway, Vancouver, BC V5T 1X4",
+    "latitude": 49.2626876,
+    "longitude": -123.0924045
+  },
+  "subtotal": 128.06,
+  "excluded_lines": [
+    {
+      "source_line": "Bottle Deposit",
+      "amount": 0.2
+    },
+    {
+      "source_line": "Env. Fee",
+      "amount": 0.04
+    },
+    {
+      "source_line": "Bag fee",
+      "amount": 0.3
+    }
+  ],
+  "notes": [
+    "Date printed as 06/03/26; Kim's Mart prints MM/DD/YY (see IMG_4255), so 2026-06-03.",
+    "MEAT lines carry no cut or weight; expected to be flagged for review.",
+    "Coordinates from OpenStreetMap Nominatim (2026-11-10); compare within ~100 m."
+  ],
   "items": [
     {
+      "source_line": "KOBE Melon Cream Soda 350ml 2 @ $1.99 Multiple Item 2 @ $2.99",
       "name": "KOBE Melon Cream Soda 350ml",
       "quantity": "2",
       "unit": "ct",
       "unit_price": 1.99,
       "unit_price_unit": "ct",
       "price": 2.99,
-      "source_line": "KOBE Melon Cream Soda 350ml 2 @ $1.99 Multiple Item 2 @ $2.99 2.99",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Cream Soda",
+      "brand": "Kobe",
+      "attributes": {
+        "flavor": "melon",
+        "size": 350,
+        "size_unit": "ml",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "2 for $2.99",
+      "regular_price": 3.98
     },
     {
+      "source_line": "MEAT 9.74",
       "name": "MEAT",
       "quantity": null,
       "unit": null,
       "unit_price": null,
       "unit_price_unit": null,
       "price": 9.74,
-      "source_line": "MEAT 9.74",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Meat",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": true,
+      "deal": null,
+      "regular_price": 9.74
     },
     {
+      "source_line": "MEAT 9.29",
       "name": "MEAT",
       "quantity": null,
       "unit": null,
       "unit_price": null,
       "unit_price_unit": null,
       "price": 9.29,
-      "source_line": "MEAT 9.29",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Meat",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": true,
+      "deal": null,
+      "regular_price": 9.29
     },
     {
+      "source_line": "MEAT 9.14",
       "name": "MEAT",
       "quantity": null,
       "unit": null,
       "unit_price": null,
       "unit_price_unit": null,
       "price": 9.14,
-      "source_line": "MEAT 9.14",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Meat",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": true,
+      "deal": null,
+      "regular_price": 9.14
     },
     {
+      "source_line": "Ataulfo mango 4 @ $1.99 Multiple Item 4 @ $5.98",
       "name": "Ataulfo mango",
       "quantity": "4",
       "unit": "ct",
       "unit_price": 1.99,
       "unit_price_unit": "ct",
       "price": 5.98,
-      "source_line": "Ataulfo mango 4 @ $1.99 Multiple Item 4 @ $5.98 5.98",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Mango",
+      "brand": null,
+      "attributes": {
+        "variety": "Ataulfo",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "4 for $5.98",
+      "regular_price": 7.96
     },
     {
+      "source_line": "Broccoli 1.75 lb @ $2.99 / lb",
       "name": "Broccoli",
       "quantity": "1.75",
       "unit": "lb",
       "unit_price": 2.99,
       "unit_price_unit": "lb",
       "price": 5.23,
-      "source_line": "Broccoli 1.75 lb @ $2.99 / lb 5.23",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Broccoli",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 5.23
     },
     {
+      "source_line": "Avocado 3 @ $1.99 Multiple Item 3 @ $4.98",
       "name": "Avocado",
       "quantity": "3",
       "unit": "ct",
       "unit_price": 1.99,
       "unit_price_unit": "ct",
       "price": 4.98,
-      "source_line": "Avocado 3 @ $1.99 Multiple Item 3 @ $4.98 4.98",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Avocado",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "3 for $4.98",
+      "regular_price": 5.97
     },
     {
+      "source_line": "Yellow Potato 1.64 lb @ $1.99 / lb",
       "name": "Yellow Potato",
       "quantity": "1.64",
       "unit": "lb",
       "unit_price": 1.99,
       "unit_price_unit": "lb",
       "price": 3.26,
-      "source_line": "Yellow Potato 1.64 lb @ $1.99 / lb 3.26",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Potato",
+      "brand": null,
+      "attributes": {
+        "variety": "yellow",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 3.26
     },
     {
+      "source_line": "Sweet Potato 1.56 lb @ $1.99 / lb",
       "name": "Sweet Potato",
       "quantity": "1.56",
       "unit": "lb",
       "unit_price": 1.99,
       "unit_price_unit": "lb",
-      "price": 3.10,
-      "source_line": "Sweet Potato 1.56 lb @ $1.99 / lb 3.10",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "price": 3.1,
+      "group": "Sweet Potato",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 3.1
     },
     {
+      "source_line": "Long English Cucumber 2 @ $1.99 Multiple Item 2 @ $2.99",
       "name": "Long English Cucumber",
       "quantity": "2",
       "unit": "ct",
       "unit_price": 1.99,
       "unit_price_unit": "ct",
       "price": 2.99,
-      "source_line": "Long English Cucumber 2 @ $1.99 Multiple Item 2 @ $2.99 2.99",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Cucumber",
+      "brand": null,
+      "attributes": {
+        "variety": "English",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "2 for $2.99",
+      "regular_price": 3.98
     },
     {
+      "source_line": "MEAT 9.43",
       "name": "MEAT",
       "quantity": null,
       "unit": null,
       "unit_price": null,
       "unit_price_unit": null,
       "price": 9.43,
-      "source_line": "MEAT 9.43",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Meat",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": true,
+      "deal": null,
+      "regular_price": 9.43
     },
     {
+      "source_line": "MEAT 10.71",
       "name": "MEAT",
       "quantity": null,
       "unit": null,
       "unit_price": null,
       "unit_price_unit": null,
       "price": 10.71,
-      "source_line": "MEAT 10.71",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Meat",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": true,
+      "deal": null,
+      "regular_price": 10.71
     },
     {
+      "source_line": "MEAT 7.07",
       "name": "MEAT",
       "quantity": null,
       "unit": null,
       "unit_price": null,
       "unit_price_unit": null,
       "price": 7.07,
-      "source_line": "MEAT 7.07",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Meat",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": true,
+      "deal": null,
+      "regular_price": 7.07
     },
     {
+      "source_line": "MEAT 7.46",
       "name": "MEAT",
       "quantity": null,
       "unit": null,
       "unit_price": null,
       "unit_price_unit": null,
       "price": 7.46,
-      "source_line": "MEAT 7.46",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Meat",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": true,
+      "deal": null,
+      "regular_price": 7.46
     },
     {
+      "source_line": "MEAT 7.53",
       "name": "MEAT",
       "quantity": null,
       "unit": null,
       "unit_price": null,
       "unit_price_unit": null,
       "price": 7.53,
-      "source_line": "MEAT 7.53",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Meat",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": true,
+      "deal": null,
+      "regular_price": 7.53
     },
     {
+      "source_line": "MEAT 28.62",
       "name": "MEAT",
       "quantity": null,
       "unit": null,
       "unit_price": null,
       "unit_price_unit": null,
       "price": 28.62,
-      "source_line": "MEAT 28.62",
-      "normalized_product_id": null,
-      "reject_normalization_suggestion": false
+      "group": "Meat",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": true,
+      "deal": null,
+      "regular_price": 28.62
     }
   ]
 }

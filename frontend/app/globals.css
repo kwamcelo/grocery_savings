@@ -270,6 +270,8 @@ button:disabled {
 
 .form-row input[type="search"],
 .form-row input[type="text"],
+.postal-code-row input,
+.location-controls select,
 .review-grid input,
 .table-input {
   width: min(440px, 100%);
@@ -278,6 +280,36 @@ button:disabled {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: #fff;
+}
+
+.location-controls {
+  display: grid;
+  grid-template-columns: minmax(120px, 160px) auto minmax(260px, 1fr);
+  gap: 10px;
+  align-items: end;
+}
+
+.location-controls label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.location-controls select {
+  width: 100%;
+  color: var(--text);
+  font-weight: 400;
+}
+
+.postal-code-row {
+  display: flex;
+  gap: 10px;
+}
+
+.postal-code-row input {
+  width: 100%;
 }
 
 .review-grid {
@@ -589,6 +621,14 @@ tr:last-child td {
   white-space: normal;
 }
 
+.maps-link {
+  display: inline-flex;
+  margin-top: 6px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+
 .unreliable-price {
   color: var(--warning);
   font-weight: 700;
@@ -776,7 +816,8 @@ tr:last-child td {
   }
 
   .actions,
-  .form-row {
+  .form-row,
+  .postal-code-row {
     align-items: stretch;
   }
 
@@ -803,6 +844,10 @@ tr:last-child td {
 
   .store-price-metrics {
     flex-direction: column;
+  }
+
+  .location-controls {
+    grid-template-columns: 1fr;
   }
 
   .community-price-detail {

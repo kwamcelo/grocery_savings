@@ -9,6 +9,10 @@ SQLITE_COLUMN_MIGRATIONS = {
     "stores": {
         "location_text": "ALTER TABLE stores ADD COLUMN location_text VARCHAR(500)",
         "user_id": "ALTER TABLE stores ADD COLUMN user_id VARCHAR(120)",
+        "latitude": "ALTER TABLE stores ADD COLUMN latitude FLOAT",
+        "longitude": "ALTER TABLE stores ADD COLUMN longitude FLOAT",
+        "geocoded_at": "ALTER TABLE stores ADD COLUMN geocoded_at DATETIME",
+        "maps_place_id": "ALTER TABLE stores ADD COLUMN maps_place_id VARCHAR(255)",
     },
     "receipts": {
         "image_path": "ALTER TABLE receipts ADD COLUMN image_path VARCHAR(500)",

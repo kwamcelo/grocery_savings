@@ -1,0 +1,366 @@
+{
+  "store_name": "Save-On-Foods UBC",
+  "store_location_text": null,
+  "purchased_at": "2026-10-27",
+  "store": {
+    "chain": "Save-On-Foods",
+    "branch": "UBC",
+    "address": "5945 Berton Ave, Vancouver, BC V6S 0B3",
+    "latitude": 49.2548663,
+    "longitude": -123.2373477
+  },
+  "subtotal": 132.14,
+  "excluded_lines": [
+    {
+      "source_line": "Redeem 900 (points)",
+      "amount": -1.99
+    }
+  ],
+  "notes": [
+    "No street address printed; same Save-On-Foods UBC lookup as IMG_4606.",
+    "'Redeem 900 -1.99' on WHITE GARLIC is points used as payment, so the price stays 1.99.",
+    "Avocados card deal is 3 for $5.00 but 2 were bought: 5.98 - 2.65 = 3.33.",
+    "Coordinates from OpenStreetMap Nominatim (2026-11-10); compare within ~100 m."
+  ],
+  "items": [
+    {
+      "source_line": "2LB Bag Mandarins 7.99 Card $4.99 Save -3.00",
+      "name": "2lb Bag Mandarins",
+      "quantity": "2",
+      "unit": "lb",
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 4.99,
+      "group": "Mandarins",
+      "brand": null,
+      "attributes": {
+        "size": 2,
+        "size_unit": "lb",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "Card price $4.99",
+      "regular_price": 7.99
+    },
+    {
+      "source_line": "Avocado Oil 33.99",
+      "name": "Avocado Oil",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 33.99,
+      "group": "Avocado Oil",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 33.99
+    },
+    {
+      "source_line": "AVOCADOS 2 @ 2.99 5.98 Card 3/$5.00 Save -2.65",
+      "name": "Avocados",
+      "quantity": "2",
+      "unit": "ct",
+      "unit_price": 2.99,
+      "unit_price_unit": "ct",
+      "price": 3.33,
+      "group": "Avocado",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "Card 3 for $5.00",
+      "regular_price": 5.98
+    },
+    {
+      "source_line": "Bnls Pork Chops 7.45 4 for $20 -2.73",
+      "name": "Boneless Pork Chops",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 4.72,
+      "group": "Pork Chops",
+      "brand": null,
+      "attributes": {
+        "boneless": true,
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "4 for $20",
+      "regular_price": 7.45
+    },
+    {
+      "source_line": "Bnls Pork Chops 7.73 4 for $20 -2.83",
+      "name": "Boneless Pork Chops",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 4.9,
+      "group": "Pork Chops",
+      "brand": null,
+      "attributes": {
+        "boneless": true,
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "4 for $20",
+      "regular_price": 7.73
+    },
+    {
+      "source_line": "Chicken Thighs 8.48 4 for $20 -3.10",
+      "name": "Chicken Thighs",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 5.38,
+      "group": "Chicken Thighs",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "4 for $20",
+      "regular_price": 8.48
+    },
+    {
+      "source_line": "Chicken Thighs 8.52 4 for $20 -3.20",
+      "name": "Chicken Thighs",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 5.32,
+      "group": "Chicken Thighs",
+      "brand": null,
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "4 for $20",
+      "regular_price": 8.52
+    },
+    {
+      "source_line": "Fibre 1 Bars 2 @ 5.19 10.38 Card $3.49 Save -3.40",
+      "name": "Fibre 1 Bars",
+      "quantity": "2",
+      "unit": "ct",
+      "unit_price": 5.19,
+      "unit_price_unit": "ct",
+      "price": 6.98,
+      "group": "Snack Bars",
+      "brand": "Fibre 1",
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "Card price $3.49",
+      "regular_price": 10.38
+    },
+    {
+      "source_line": "Ground Pork Beef 7.82 4 for $20 -2.94",
+      "name": "Ground Pork & Beef",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 4.88,
+      "group": "Ground Meat",
+      "brand": null,
+      "attributes": {
+        "meat": "pork & beef",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "4 for $20",
+      "regular_price": 7.82
+    },
+    {
+      "source_line": "Ground Pork Beef 8.01 4 for $20 -3.01",
+      "name": "Ground Pork & Beef",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 5.0,
+      "group": "Ground Meat",
+      "brand": null,
+      "attributes": {
+        "meat": "pork & beef",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "4 for $20",
+      "regular_price": 8.01
+    },
+    {
+      "source_line": "Ground Pork Beef 7.71 4 for $20 -2.91",
+      "name": "Ground Pork & Beef",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 4.8,
+      "group": "Ground Meat",
+      "brand": null,
+      "attributes": {
+        "meat": "pork & beef",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "4 for $20",
+      "regular_price": 7.71
+    },
+    {
+      "source_line": "Ground Pork Beef 7.88 4 for $20 -2.88",
+      "name": "Ground Pork & Beef",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 5.0,
+      "group": "Ground Meat",
+      "brand": null,
+      "attributes": {
+        "meat": "pork & beef",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "4 for $20",
+      "regular_price": 7.88
+    },
+    {
+      "source_line": "Oikos Pro Plain 8.79 Card $6.99 Save -1.80",
+      "name": "Oikos Pro Plain",
+      "quantity": null,
+      "unit": null,
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 6.99,
+      "group": "Yogurt",
+      "brand": "Oikos",
+      "attributes": {
+        "variety": "plain",
+        "high_protein": true,
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "Card price $6.99",
+      "regular_price": 8.79
+    },
+    {
+      "source_line": "Pillsbury Cinn Rolls 2 @ 5.99 11.98 Card 2/$7.00 Save -4.98",
+      "name": "Pillsbury Cinnamon Rolls",
+      "quantity": "2",
+      "unit": "ct",
+      "unit_price": 5.99,
+      "unit_price_unit": "ct",
+      "price": 7.0,
+      "group": "Cinnamon Rolls",
+      "brand": "Pillsbury",
+      "attributes": {
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "Card 2 for $7.00",
+      "regular_price": 11.98
+    },
+    {
+      "source_line": "R/ONION 4082 0.405 kg @ $6.59/kg",
+      "name": "Red Onion",
+      "quantity": "0.405",
+      "unit": "kg",
+      "unit_price": 6.59,
+      "unit_price_unit": "kg",
+      "price": 2.67,
+      "group": "Onion",
+      "brand": null,
+      "attributes": {
+        "variety": "red",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 2.67
+    },
+    {
+      "source_line": "RED GRAPES 0.990 kg @ $13.21/kg 13.08 Card $8.80/kg Save -4.37",
+      "name": "Red Grapes",
+      "quantity": "0.99",
+      "unit": "kg",
+      "unit_price": 8.8,
+      "unit_price_unit": "kg",
+      "price": 8.71,
+      "group": "Grapes",
+      "brand": null,
+      "attributes": {
+        "variety": "red",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "Card price $8.80/kg",
+      "regular_price": 13.08
+    },
+    {
+      "source_line": "Sundr Naan Orgnl 5pk 3.79 Card $2.49 Save -1.30",
+      "name": "Sundar Naan Original 5pk",
+      "quantity": "5",
+      "unit": "ct",
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 2.49,
+      "group": "Naan",
+      "brand": "Sundar",
+      "attributes": {
+        "variety": "original",
+        "count": 5,
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": "Card price $2.49",
+      "regular_price": 3.79
+    },
+    {
+      "source_line": "Tomatoes/Vine Org 1.135 kg @ $13.21/kg",
+      "name": "Organic Tomatoes on the Vine",
+      "quantity": "1.135",
+      "unit": "kg",
+      "unit_price": 13.21,
+      "unit_price_unit": "kg",
+      "price": 14.99,
+      "group": "Tomatoes",
+      "brand": null,
+      "attributes": {
+        "organic": true,
+        "variety": "on the vine"
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 14.99
+    },
+    {
+      "source_line": "WHITE GARLIC 1.99",
+      "name": "White Garlic",
+      "quantity": "1",
+      "unit": "ct",
+      "unit_price": null,
+      "unit_price_unit": null,
+      "price": 1.99,
+      "group": "Garlic",
+      "brand": null,
+      "attributes": {
+        "variety": "white",
+        "organic": false
+      },
+      "needs_review": false,
+      "deal": null,
+      "regular_price": 1.99
+    }
+  ]
+}

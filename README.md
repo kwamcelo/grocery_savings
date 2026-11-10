@@ -93,6 +93,15 @@ SUPABASE_PUBLISHABLE_KEY=your-publishable-key
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 ```
 
+For community price distance search, add a Google Maps Geocoding API key:
+
+```env
+GOOGLE_MAPS_API_KEY=your-google-maps-api-key
+```
+
+Stores are geocoded in the background after a receipt is saved when a store
+address is available and that store does not already have coordinates.
+
 If Gemini rejects the key as invalid, replace `GEMINI_API_KEY` with a valid key
 from Google AI Studio and restart the backend.
 
@@ -128,6 +137,10 @@ Enable email/password and Google sign-in in the Supabase dashboard. Add
 `http://localhost:3000/account/reset-password` to the allowed auth redirect URLs
 so password reset emails return to the app. The frontend keeps users signed in
 through Supabase sessions and sends the access token with API requests.
+
+Browser geolocation is used only at search time to filter community prices by
+distance. Users can also enter a postal code, which the backend geocodes for
+that search.
 
 ## Demo Data
 

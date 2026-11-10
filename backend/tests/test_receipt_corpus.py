@@ -111,13 +111,25 @@ def test_golden_real_extraction_matches_expected(client: TestClient, receipt: Co
     if missing:
         pytest.skip(f"golden tier needs {', '.join(missing)}")
 
-    parsed = upload(client, receipt)
+    response = client.post(
+        "/receipts/upload",
+        files={"file": (receipt.path.name, receipt.file_bytes, receipt.mime_type)},
+    )
+    if response.status_code != 200:
+        write_golden_report(f"{receipt.name}: upload failed ({response.status_code}): {response.text}")
+        pytest.fail(f"upload failed: {response.text}")
+    parsed = response.json()["parsed"]
     comparison = compare_receipt(
         receipt.name, receipt.expected, parsed, *geocode_extracted_store(parsed)
     )
 
+    write_golden_report(comparison.report())
+    assert comparison.mismatches == [], comparison.report()
+
+
+def write_golden_report(text: str) -> None:
+    """Append to $GOLDEN_REPORT when set (the golden workflow shows it in the job summary)."""
     report_path = os.getenv("GOLDEN_REPORT")
     if report_path:
         with open(report_path, "a") as report:
-            report.write(comparison.report() + "\n")
-    assert comparison.mismatches == [], comparison.report()
+            report.write(text + "\n")

@@ -81,15 +81,19 @@ def compare_store(
 ) -> None:
     store = expected.get("store") or {}
     chain = store.get("chain") or expected["store_name"]
-    actual_name = normalize(parsed["store_name"])
-    if normalize(chain) not in actual_name and actual_name != normalize(expected["store_name"]):
+    # Spaces ignored so "NOFRILLS" matches chain "No Frills".
+    actual_name = normalize(parsed["store_name"]).replace(" ", "")
+    if (
+        normalize(chain).replace(" ", "") not in actual_name
+        and actual_name != normalize(expected["store_name"]).replace(" ", "")
+    ):
         result.mismatches.append(
             f"store: expected chain {chain!r}, extracted {parsed['store_name']!r}"
         )
 
     expected_location = expected.get("store_location_text")
     if expected_location:
-        if similarity(expected_location, parsed["store_location_text"]) < ADDRESS_SIMILARITY:
+        if not address_matches(expected_location, parsed["store_location_text"]):
             result.mismatches.append(
                 f"address: expected {expected_location!r}, extracted {parsed['store_location_text']!r}"
             )
@@ -110,6 +114,17 @@ def compare_store(
             f"coordinates: {off_km * 1000:.0f} m from expected (tolerance "
             f"{COORDINATE_TOLERANCE_KM * 1000:.0f} m)"
         )
+
+
+def address_matches(expected: str, actual: str | None) -> bool:
+    """Similar overall, or the receipt printed only part of the address (e.g. the street
+    line without city/postal code) and that part appears whole-word in the expected one."""
+    if similarity(expected, actual) >= ADDRESS_SIMILARITY:
+        return True
+    actual_normalized = normalize(actual)
+    return bool(actual_normalized) and re.search(
+        rf"(^| ){re.escape(actual_normalized)}( |$)", normalize(expected)
+    ) is not None
 
 
 def compare_date(expected: dict, parsed: dict, result: Comparison) -> None:

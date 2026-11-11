@@ -6,7 +6,7 @@ from typing import NamedTuple
 import httpx
 from fastapi import BackgroundTasks, Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import delete, func, or_, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session, selectinload
 
 from .auth import delete_supabase_user, get_current_user
@@ -53,6 +53,8 @@ from .schemas import (
 )
 from .services.ocr import extract_receipt_from_image, gemini_config_status
 from .services.parser import parse_receipt_text
+from .services.account import delete_local_account_data
+from .services.receipt_files import claim_upload, record_upload, remove_file
 from .services.storage import save_upload
 from .services.geocoding import distance_km, geocode_address, geocode_store_by_id, maps_url
 
@@ -125,12 +127,11 @@ def delete_account(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> DeleteAccountResponse:
-    auth_account_deleted = delete_supabase_user(current_user.id)
-    db.execute(delete(ReceiptItem).where(ReceiptItem.user_id == current_user.id))
-    db.execute(delete(Receipt).where(Receipt.user_id == current_user.id))
-    db.execute(delete(Store).where(Store.user_id == current_user.id))
-    db.delete(current_user)
-    db.commit()
+    # Files and rows first, the login last: a Supabase failure (5xx) leaves a login with
+    # no data behind it, never data behind a deleted login (#12).
+    user_id = current_user.id
+    delete_local_account_data(db, current_user)
+    auth_account_deleted = delete_supabase_user(user_id)
     return DeleteAccountResponse(deleted=True, auth_account_deleted=auth_account_deleted)
 
 
@@ -341,11 +342,13 @@ async def upload_receipt(
             mime_type=file.content_type,
         )
     except RuntimeError as exc:
+        remove_file(saved_path)
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     parsed = parsed_receipt or parse_receipt_text(raw_text)
+    receipt_upload = record_upload(db, current_user.id, saved_path, file.filename, file.content_type)
 
     return ReceiptPreviewResponse(
-        image_path=str(saved_path),
+        upload_id=receipt_upload.id,
         original_filename=file.filename,
         extracted_text=raw_text,
         parsed=to_parsed_receipt_response(parsed, db),
@@ -361,6 +364,9 @@ def save_receipt(
 ) -> Receipt:
     if not payload.items:
         raise HTTPException(status_code=400, detail="At least one receipt item is required.")
+    if payload.image_path is not None:
+        raise HTTPException(status_code=400, detail="Reference the upload by its upload_id, not a file path.")
+    receipt_upload = claim_upload(db, current_user.id, payload.upload_id) if payload.upload_id else None
 
     share_prices_publicly = current_user.share_prices_publicly
     store = get_or_create_store(
@@ -377,7 +383,7 @@ def save_receipt(
         store_id=store.id,
         purchased_at=payload.purchased_at,
         original_filename=payload.original_filename,
-        image_path=payload.image_path,
+        upload_id=receipt_upload.id if receipt_upload else None,
         raw_text=payload.raw_text,
         share_prices_publicly=share_prices_publicly,
     )

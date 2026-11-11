@@ -1,396 +1,274 @@
 "use client";
 
-import { FormEvent, useState } from "react";
-import { AlertTriangle, LocateFixed, MapPin, Search } from "lucide-react";
+import { FormEvent, useId, useState } from "react";
 import Link from "next/link";
+import { Search } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import {
-  CommunityPriceSummary,
-  CompareResult,
-  SearchLocation,
-  SearchResult,
-  compareItems,
+  ComparePricesOptions,
+  ProductCandidate,
+  ProductPriceComparison,
+  StorePrice,
+  UnitBasis,
+  compareProductPrices,
+  findProducts,
   formatMoney,
-  geocodePostalCode,
 } from "@/lib/api";
 
+// Product-first search (#7): type a query, pick the exact variant (skipped when only one
+// matches), then see each store's price for it as cards, in the sections the API returns.
+//
+// Extension points:
+// - #8 deals / paid-regular toggle and #9 shelf price: add fields to `options` and render
+//   their controls above the results; `runComparison` re-queries with the new options.
+// - #10 move to another group: add an action to `PriceCard` (its `most_recent.item_id`).
+// - #11 location: request the location on open, put it and the radius in `options`, add a
+//   "Distance unknown" entry to `sectionsOf` and the distance line to `PriceCard`.
+
+type Section = {
+  key: string;
+  title: string;
+  entries: StorePrice[];
+  empty?: string;
+  kind: "ranked" | "total";
+};
+
+function sectionsOf(comparison: ProductPriceComparison): Section[] {
+  const sections: Section[] = [
+    {
+      key: "exact",
+      title: `Prices for ${comparison.product.name}`,
+      entries: comparison.exact,
+      empty: "No comparable prices for this product yet.",
+      kind: "ranked",
+    },
+    { key: "same_group", title: "Other variants", entries: comparison.same_group, kind: "ranked" },
+    { key: "cant_compare", title: "Can't compare", entries: comparison.cant_compare, kind: "total" },
+    {
+      key: "community",
+      title: "Community prices",
+      entries: comparison.community,
+      empty: "No shared community prices nearby.",
+      kind: "ranked",
+    },
+  ];
+  return sections.filter((section) => section.entries.length > 0 || section.empty);
+}
+
 export default function SearchPage() {
-  const [query, setQuery] = useState("");
-  const [location, setLocation] = useState<SearchLocation | null>(null);
-  const [postalCode, setPostalCode] = useState("");
-  const [radiusKm, setRadiusKm] = useState(10);
-  const [result, setResult] = useState<CompareResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [locationMessage, setLocationMessage] = useState<string | null>(null);
-  const [hasSearched, setHasSearched] = useState(false);
-  const [isSearching, setIsSearching] = useState(false);
-  const [isLocating, setIsLocating] = useState(false);
   const { user, isLoading } = useAuth();
+  const [query, setQuery] = useState("");
+  const [products, setProducts] = useState<ProductCandidate[] | null>(null);
+  const [selected, setSelected] = useState<ProductCandidate | null>(null);
+  const [comparison, setComparison] = useState<ProductPriceComparison | null>(null);
+  // Request options shared by every comparison (#8 price basis, #9 shelf, #11 location).
+  const [options] = useState<ComparePricesOptions>({});
+  const [error, setError] = useState<string | null>(null);
+  const [isSearching, setIsSearching] = useState(false);
+  const [isComparing, setIsComparing] = useState(false);
+
+  async function runComparison(product: ProductCandidate, nextOptions: ComparePricesOptions = options) {
+    setSelected(product);
+    setIsComparing(true);
+    setError(null);
+    try {
+      setComparison(await compareProductPrices(product.product_id, nextOptions));
+    } catch (err) {
+      setComparison(null);
+      setError(err instanceof Error ? err.message : "Could not compare prices.");
+    } finally {
+      setIsComparing(false);
+    }
+  }
 
   async function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!query.trim()) {
-      setError("Enter an item name to search.");
+    const trimmed = query.trim();
+    if (!trimmed) {
+      setError("Type a product to search for.");
       return;
     }
 
     setError(null);
-    setHasSearched(true);
     setIsSearching(true);
-
+    setSelected(null);
+    setComparison(null);
     try {
-      setResult(await compareItems(query.trim(), { location, radiusKm }));
+      const found = (await findProducts(trimmed)).products;
+      setProducts(found);
+      if (found.length === 1) {
+        await runComparison(found[0]);
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Search failed");
+      setProducts(null);
+      setError(err instanceof Error ? err.message : "Search failed.");
     } finally {
       setIsSearching(false);
     }
   }
 
-  function handleUseCurrentLocation() {
-    if (!navigator.geolocation) {
-      setError("Your browser does not support location lookup.");
-      return;
-    }
-
-    setIsLocating(true);
-    setError(null);
-    setLocationMessage(null);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setLocation({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-        });
-        setLocationMessage("Using your current location for community prices.");
-        setIsLocating(false);
-      },
-      () => {
-        setError("Could not access your location. Try a postal code instead.");
-        setIsLocating(false);
-      },
-      { enableHighAccuracy: false, timeout: 10000 },
-    );
-  }
-
-  async function handlePostalCodeLookup() {
-    if (!postalCode.trim()) {
-      setError("Enter a postal code.");
-      return;
-    }
-
-    setIsLocating(true);
-    setError(null);
-    setLocationMessage(null);
-    try {
-      setLocation(await geocodePostalCode(postalCode.trim()));
-      setLocationMessage("Using your postal code for community prices.");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not find that postal code.");
-    } finally {
-      setIsLocating(false);
-    }
-  }
-
-  const hasUnreliableComparisons =
-    result
-      ? [...result.by_store, ...result.community_prices].some(
-          (store) => !store.comparison_reliable,
-        )
-      : false;
-
-  return (
-    <div className="stack">
-      <section className="page-title">
-        <div>
-          <h1>Search prices</h1>
-          <p>
-            Search your saved receipts and compare matching grocery prices from
-            cheapest to most expensive.
-          </p>
-        </div>
-      </section>
-
-      {!isLoading && !user ? (
+  if (!isLoading && !user) {
+    return (
+      <div className="stack search-page">
+        <h1>Search prices</h1>
         <section className="panel stack">
-          <p className="muted">Sign in to search saved prices.</p>
+          <p className="muted">Sign in to search your saved prices.</p>
           <Link className="button" href="/account">
             Go to account
           </Link>
         </section>
-      ) : null}
+      </div>
+    );
+  }
 
-      {user ? (
-        <section className="panel stack">
-          <form className="form-row" onSubmit={handleSearch}>
-            <input
-              aria-label="Item search"
-              type="search"
-              placeholder="Mangos, milk, spinach..."
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-            <button disabled={isSearching} type="submit">
-              <Search size={18} aria-hidden="true" />
-              {isSearching ? "Searching..." : "Search"}
-            </button>
-          </form>
-
-          <div className="location-controls">
-            <div>
-              <label>
-                Community radius
-                <select
-                  value={radiusKm}
-                  onChange={(event) => setRadiusKm(Number(event.target.value))}
-                >
-                  <option value={5}>5 km</option>
-                  <option value={10}>10 km</option>
-                  <option value={25}>25 km</option>
-                </select>
-              </label>
-            </div>
-            <button
-              className="secondary"
-              disabled={isLocating}
-              type="button"
-              onClick={handleUseCurrentLocation}
-            >
-              <LocateFixed size={18} aria-hidden="true" />
-              {isLocating ? "Finding..." : "Use current location"}
-            </button>
-            <div className="postal-code-row">
-              <input
-                aria-label="Postal code"
-                placeholder="Postal code"
-                value={postalCode}
-                onChange={(event) => setPostalCode(event.target.value)}
-              />
-              <button
-                className="secondary"
-                disabled={isLocating}
-                type="button"
-                onClick={handlePostalCodeLookup}
-              >
-                <MapPin size={18} aria-hidden="true" />
-                Use postal code
-              </button>
-            </div>
-          </div>
-
-          <p className="muted">
-            My prices work without location. Community prices only appear after
-            you provide a location for distance filtering.
-          </p>
-        </section>
-      ) : null}
+  return (
+    <div className="stack search-page">
+      <form className="search-box" role="search" onSubmit={handleSearch}>
+        <input
+          aria-label="Search products"
+          type="search"
+          inputMode="search"
+          autoComplete="off"
+          placeholder="Ginger, tomatoes, milk..."
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        <button aria-label="Run search" disabled={isSearching} type="submit">
+          <Search size={22} aria-hidden="true" />
+        </button>
+      </form>
 
       {error ? <p className="error">{error}</p> : null}
-      {locationMessage ? <p className="save-status">{locationMessage}</p> : null}
-      {isSearching ? <p className="muted">Checking your saved prices...</p> : null}
+      {isSearching ? <p className="muted">Searching your products...</p> : null}
 
-      {result && !isSearching ? (
-        <section className="stack">
-          <div className="page-title compact">
-            <div>
-              <h1>{result.query}</h1>
-              <p>
-                My prices are from your receipts. Community prices are shared
-                anonymously by other users.
-              </p>
-            </div>
-          </div>
-
-          {hasUnreliableComparisons ? (
-            <p className="comparison-warning">
-              <AlertTriangle size={18} aria-hidden="true" />
-              Some results use total price because the receipt was missing size
-              or weight details.
-            </p>
-          ) : null}
-
-          <h2>My prices</h2>
-          <section className="summary-grid">
-            {result.by_store.length === 0 ? (
-              <p className="empty-state">No saved prices found for that item.</p>
-            ) : (
-              result.by_store.map((store) => (
-                <article className="stat" key={store.store_name}>
-                  <span>{store.store_name}</span>
-                  <strong>{formatComparisonPrice(store)}</strong>
-                  <p className={store.comparison_reliable ? "muted" : "error"}>
-                    {store.comparison_reliable
-                      ? `${store.observations} purchase${store.observations === 1 ? "" : "s"}`
-                      : "Missing size or weight details."}
-                  </p>
-                </article>
-              ))
-            )}
-          </section>
-
-          <SearchResultsTable results={result.matches} />
-
-          <h2>Community prices</h2>
-          <CommunityPrices hasLocation={Boolean(location)} prices={result.community_prices} />
-        </section>
+      {products && products.length === 0 && !isSearching ? (
+        <p className="empty-state">No products match. Upload receipts to build your price list.</p>
       ) : null}
 
-      {hasSearched &&
-      !isSearching &&
-      result?.matches.length === 0 &&
-      result.community_prices.length === 0 ? (
-        <p className="muted">Upload more receipts to build your private price list.</p>
+      {products && products.length > 1 ? (
+        <ProductPicker products={products} selectedId={selected?.product_id ?? null} onPick={runComparison} />
       ) : null}
+
+      {isComparing ? <p className="muted">Comparing stores...</p> : null}
+
+      {comparison && !isComparing
+        ? sectionsOf(comparison).map((section) => <ResultSection key={section.key} section={section} />)
+        : null}
     </div>
   );
 }
 
-function CommunityPrices({
-  hasLocation,
-  prices,
+function ProductPicker({
+  products,
+  selectedId,
+  onPick,
 }: {
-  hasLocation: boolean;
-  prices: CommunityPriceSummary[];
+  products: ProductCandidate[];
+  selectedId: number | null;
+  onPick: (product: ProductCandidate) => void;
 }) {
-  if (!hasLocation) {
-    return (
-      <p className="empty-state">
-        Add your current location or postal code to see nearby community prices.
-      </p>
-    );
-  }
-
-  if (prices.length === 0) {
-    return <p className="empty-state">No nearby shared community prices found yet.</p>;
-  }
-
   return (
-    <section className="community-prices">
-      {prices.map((price) => (
-        <article
-          className="store-price-group"
-          key={`${price.store_name}-${price.product_name}-${price.seen_at ?? "unknown"}`}
-        >
-          <header>
-            <div>
-              <h2>{price.store_name}</h2>
-              <a className="maps-link" href={price.maps_url} target="_blank" rel="noreferrer">
-                Show store in Maps
-              </a>
-            </div>
-            <div className="store-price-metrics">
-              <span>
-                Most recent
-                <strong>{formatCommunityComparisonPrice(price)}</strong>
-              </span>
-              <span>
-                Distance
-                <strong>{price.distance_km} km</strong>
-              </span>
-            </div>
-          </header>
-          <div className="community-price-detail">
-            <span>
-              Product
-              <strong>{price.product_name}</strong>
-            </span>
-            <span>
-              Total
-              <strong>{formatMoney(price.price)}</strong>
-            </span>
-            <span>
-              Seen
-              <strong>{price.seen_at ?? "Recently"}</strong>
-            </span>
-            <span>
-              Shared prices
-              <strong>{price.observations}</strong>
-            </span>
-          </div>
-          {!price.comparison_reliable ? (
-            <p className="comparison-note">Compared by total price</p>
-          ) : null}
-        </article>
-      ))}
+    <section className="product-picker" aria-label="Pick the exact product">
+      <p className="muted">Which one are you looking at?</p>
+      <ul>
+        {products.map((product) => {
+          const details = [product.brand, ...describeAttributes(product.attributes)].filter(Boolean).join(", ");
+          return (
+            <li key={product.product_id}>
+              <button
+                className={product.product_id === selectedId ? "picker-option selected" : "picker-option"}
+                type="button"
+                onClick={() => onPick(product)}
+              >
+                <strong>{product.name}</strong>
+                <small>
+                  {[product.group_name, details, purchasesLabel(product.observations)].filter(Boolean).join(" · ")}
+                </small>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
 
-function SearchResultsTable({ results }: { results: SearchResult[] }) {
-  if (results.length === 0) {
-    return null;
-  }
-
+function ResultSection({ section }: { section: Section }) {
+  const headingId = useId();
   return (
-    <div className="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Item</th>
-            <th>Store</th>
-            <th>Quantity</th>
-            <th>Date</th>
-            <th className="numeric">Receipt unit price</th>
-            <th className="numeric">Total</th>
-            <th className="numeric">Comparison price</th>
-          </tr>
-        </thead>
-        <tbody>
-          {results.map((result) => (
-            <tr key={result.item_id}>
-              <td data-label="Item">{result.raw_item_name}</td>
-              <td data-label="Store">{result.store_name}</td>
-              <td data-label="Quantity">{formatQuantity(result.quantity, result.unit)}</td>
-              <td data-label="Date">{result.purchased_at ?? "-"}</td>
-              <td data-label="Receipt unit price" className="numeric">
-                {formatSourceUnitPrice(result)}
-              </td>
-              <td data-label="Total" className="numeric">{formatMoney(result.price)}</td>
-              <td data-label="Comparison price" className="numeric">
-                <span className={result.comparison_reliable ? "" : "unreliable-price"}>
-                  {formatItemComparison(result)}
-                </span>
-                {!result.comparison_reliable ? (
-                  <small className="comparison-note">Compared by total price</small>
-                ) : null}
-              </td>
-            </tr>
+    <section className="result-section" aria-labelledby={headingId}>
+      <h2 id={headingId}>{section.title}</h2>
+      {section.entries.length === 0 ? (
+        <p className="empty-state">{section.empty}</p>
+      ) : (
+        <ol className="price-cards">
+          {section.entries.map((entry) => (
+            <li key={`${entry.store_id}-${entry.product_id}-${entry.unit_basis ?? "total"}`}>
+              <PriceCard entry={entry} kind={section.kind} />
+            </li>
           ))}
-        </tbody>
-      </table>
-    </div>
+        </ol>
+      )}
+    </section>
   );
 }
 
-function formatCommunityComparisonPrice(price: CommunityPriceSummary): string {
-  if (price.unit_price !== null && price.unit_price_label) {
-    return `${formatMoney(price.unit_price)} ${price.unit_price_label}`;
-  }
-  return `${formatMoney(price.comparison_price)} total`;
+function PriceCard({ entry, kind }: { entry: StorePrice; kind: Section["kind"] }) {
+  const recent = entry.most_recent;
+  const variant = entry.tags.length > 0 ? `${entry.product_name} · ${entry.tags.join(", ")}` : null;
+  return (
+    <article className="price-card" aria-label={entry.store_name}>
+      <header>
+        <h3>{entry.store_name}</h3>
+        {kind === "ranked" && entry.headline_unit_price !== null && entry.unit_basis ? (
+          <strong className="headline-price">{unitPrice(entry.headline_unit_price, entry.unit_basis)}</strong>
+        ) : (
+          <strong className="headline-price">{`${formatMoney(recent.price)} total`}</strong>
+        )}
+      </header>
+      {variant ? <p className="variant-tags">{variant}</p> : null}
+      <p className="price-meta">
+        <span>{recent.purchased_at ? `Bought ${timeAgo(recent.purchased_at)}` : "Purchase date unknown"}</span>
+        {kind === "ranked" && entry.lowest_unit_price !== null && entry.unit_basis ? (
+          <span>{`Lowest ${unitPrice(entry.lowest_unit_price, entry.unit_basis)}`}</span>
+        ) : null}
+        <span>{purchasesLabel(entry.observations)}</span>
+      </p>
+    </article>
+  );
 }
 
-function formatComparisonPrice(store: CompareResult["by_store"][number]): string {
-  if (store.lowest_unit_price !== null && store.lowest_unit_price_label) {
-    return `${formatMoney(store.lowest_unit_price)} ${store.lowest_unit_price_label}`;
-  }
-  return `${formatMoney(store.comparison_price)} total`;
+const BASIS_LABELS: Record<UnitBasis, string> = { kg: "kg", l: "L", item: "item" };
+
+function unitPrice(value: number, basis: UnitBasis): string {
+  return `${formatMoney(value)} / ${BASIS_LABELS[basis]}`;
 }
 
-function formatSourceUnitPrice(result: SearchResult): string {
-  if (result.source_unit_price !== null && result.source_unit_price_unit) {
-    return `${formatMoney(result.source_unit_price)} / ${result.source_unit_price_unit}`;
-  }
-  return "-";
+function purchasesLabel(count: number): string {
+  return `${count} purchase${count === 1 ? "" : "s"}`;
 }
 
-function formatItemComparison(result: SearchResult): string {
-  if (result.unit_price !== null && result.unit_price_label) {
-    return `${formatMoney(result.unit_price)} ${result.unit_price_label}`;
-  }
-  return `${formatMoney(result.price)} total`;
+function describeAttributes(attributes: ProductCandidate["attributes"]): string[] {
+  const size = attributes.size;
+  return Object.entries(attributes).flatMap(([key, value]) => {
+    if (value === null || value === false || value === "" || key === "size_unit") return [];
+    if (key === "size") return [`${size}${attributes.size_unit ? ` ${attributes.size_unit}` : ""}`];
+    if (value === true) return [key.replace(/_/g, " ")];
+    return [String(value)];
+  });
 }
 
-function formatQuantity(quantity: number | null, unit: string | null): string {
-  if (quantity === null && !unit) return "-";
-  return [quantity, unit].filter(Boolean).join(" ");
+/** "today", "yesterday", "3 days ago", "2 weeks ago", "4 months ago", "1 year ago". */
+function timeAgo(isoDate: string, now: Date = new Date()): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const then = new Date(year, month - 1, day);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = Math.round((today.getTime() - then.getTime()) / 86_400_000);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  const plural = (count: number, unit: string) => `${count} ${unit}${count === 1 ? "" : "s"} ago`;
+  if (days < 7) return plural(days, "day");
+  if (days < 30) return plural(Math.floor(days / 7), "week");
+  if (days < 365) return plural(Math.floor(days / 30), "month");
+  return plural(Math.floor(days / 365), "year");
 }

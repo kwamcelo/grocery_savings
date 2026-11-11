@@ -16,15 +16,6 @@ tests/t04-upload.test.tsx::[#4] flagged lines are expanded and marked for review
 tests/t04-upload.test.tsx::[#4] saving sends group, brand, attributes, regular price and deal for every line
 tests/t05-upload-store.test.tsx::[#5] saving sends the chain and the confirmed lookup
 tests/t05-upload-store.test.tsx::[#5] shows the address found by store-name lookup for confirmation
-tests/t07-search.test.tsx::[#7] each card shows the most recent price, the lowest ever and how old the price is
-tests/t07-search.test.tsx::[#7] has a large search box and shows results as cards, not a table
-tests/t07-search.test.tsx::[#7] keeps community prices in their own section
-tests/t07-search.test.tsx::[#7] lists matching products to pick the exact variant
-tests/t07-search.test.tsx::[#7] lists other variants in the group below, tagged by how they differ
-tests/t07-search.test.tsx::[#7] puts total-only prices in a separate can't compare section
-tests/t07-search.test.tsx::[#7] skips the product step when only one product matches
-tests/t07-search.test.tsx::[#7] the old compare page is gone
-tests/t08-deals.test.tsx::[#8] a card without a deal shows no deal line
 tests/t08-deals.test.tsx::[#8] a deal card shows the deal, the regular price and what was paid
 tests/t08-deals.test.tsx::[#8] the paid / regular toggle re-ranks by the chosen price
 tests/t09-shelf.test.tsx::[#9] each store says how much cheaper it is in the shelf unit

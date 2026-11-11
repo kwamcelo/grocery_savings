@@ -290,103 +290,6 @@ export type MoveItemResult = {
   alias: string;
 };
 
-export type SearchResult = {
-  item_id: number;
-  raw_item_name: string;
-  name: string;
-  normalized_product_name: string | null;
-  quantity: number | null;
-  unit: string | null;
-  source_unit_price: number | null;
-  source_unit_price_unit: string | null;
-  price: number;
-  unit_price: number | null;
-  unit_price_label: string | null;
-  comparison_price: number | null;
-  comparison_basis: string;
-  comparison_reliable: boolean;
-  comparison_warning: string | null;
-  store_id: number;
-  store_name: string;
-  purchased_at: string | null;
-  receipt_id: number;
-};
-
-export type StorePriceSummary = {
-  store_name: string;
-  lowest_price: number;
-  highest_price: number;
-  average_price: number;
-  observations: number;
-  lowest_unit_price: number | null;
-  lowest_unit_price_label: string | null;
-  comparison_price: number;
-  comparison_basis: string;
-  comparison_reliable: boolean;
-  comparison_warning: string | null;
-};
-
-export type CommunityPriceSummary = {
-  product_name: string;
-  store_name: string;
-  price: number;
-  unit_price: number | null;
-  unit_price_label: string | null;
-  comparison_price: number;
-  comparison_basis: string;
-  comparison_reliable: boolean;
-  comparison_warning: string | null;
-  seen_at: string | null;
-  observations: number;
-  distance_km: number;
-  maps_url: string;
-};
-
-export type CompareResult = {
-  query: string;
-  matches: SearchResult[];
-  by_store: StorePriceSummary[];
-  community_prices: CommunityPriceSummary[];
-};
-
-export type ProductSearchCandidate = {
-  product_id: number;
-  name: string;
-  category: string | null;
-  aliases: string[];
-  matched_raw_item_names: string[];
-  lowest_observed_price: number | null;
-  most_recent_observed_price: number | null;
-  last_purchased_at: string | null;
-};
-
-export type ProductPurchaseRecord = {
-  item_id: number;
-  receipt_id: number;
-  raw_item_name: string;
-  price: number;
-  unit_price: number | null;
-  unit_price_unit: string | null;
-  quantity: number | null;
-  unit: string | null;
-  purchased_at: string | null;
-};
-
-export type ProductStorePriceGroup = {
-  store_id: number;
-  store_name: string;
-  lowest_observed_price: number;
-  most_recent_observed_price: number;
-  last_purchased_at: string | null;
-  purchases: ProductPurchaseRecord[];
-};
-
-export type ProductPriceHistory = {
-  product_id: number;
-  product_name: string;
-  stores: ProductStorePriceGroup[];
-};
-
 export type Account = {
   id: string;
   email: string | null;
@@ -481,36 +384,6 @@ export async function fetchReceipts(): Promise<Receipt[]> {
   return response.json();
 }
 
-export async function searchItems(query: string): Promise<SearchResult[]> {
-  const response = await fetch(`${API_URL}/items/search?q=${encodeURIComponent(query)}`, {
-    headers: await authHeaders(),
-  });
-  if (!response.ok) {
-    throw new Error("Unable to search items");
-  }
-  return response.json();
-}
-
-export async function searchProducts(query: string): Promise<ProductSearchCandidate[]> {
-  const response = await fetch(`${API_URL}/products/search?q=${encodeURIComponent(query)}`, {
-    headers: await authHeaders(),
-  });
-  if (!response.ok) {
-    throw new Error("Unable to search products");
-  }
-  return response.json();
-}
-
-export async function fetchProductPriceHistory(productId: number): Promise<ProductPriceHistory> {
-  const response = await fetch(`${API_URL}/products/${productId}/price-history`, {
-    headers: await authHeaders(),
-  });
-  if (!response.ok) {
-    throw new Error("Unable to load product price history");
-  }
-  return response.json();
-}
-
 export async function geocodePostalCode(postalCode: string): Promise<SearchLocation> {
   const response = await fetch(
     `${API_URL}/locations/geocode?postal_code=${encodeURIComponent(postalCode)}`,
@@ -520,26 +393,6 @@ export async function geocodePostalCode(postalCode: string): Promise<SearchLocat
   );
   if (!response.ok) {
     throw new Error("Unable to find that location");
-  }
-  return response.json();
-}
-
-export async function compareItems(
-  name: string,
-  options: { location?: SearchLocation | null; radiusKm?: number } = {},
-): Promise<CompareResult> {
-  const params = new URLSearchParams({ name });
-  if (options.location && options.radiusKm) {
-    params.set("lat", String(options.location.latitude));
-    params.set("lng", String(options.location.longitude));
-    params.set("radius_km", String(options.radiusKm));
-  }
-
-  const response = await fetch(`${API_URL}/items/compare?${params.toString()}`, {
-    headers: await authHeaders(),
-  });
-  if (!response.ok) {
-    throw new Error("Unable to compare prices");
   }
   return response.json();
 }

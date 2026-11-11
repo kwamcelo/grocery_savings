@@ -1,5 +1,5 @@
 import re
-from datetime import date, datetime
+from datetime import datetime
 from difflib import SequenceMatcher
 from typing import NamedTuple
 
@@ -25,8 +25,6 @@ from .schemas import (
     AccountRead,
     AccountSharingUpdate,
     Attributes,
-    CommunityPriceSummary,
-    CompareResult,
     CorrectedReceiptItem,
     DeleteAccountResponse,
     GeocodedLocation,
@@ -38,17 +36,11 @@ from .schemas import (
     PriceBasis,
     ProductGroupRead,
     ProductPriceComparison,
-    ProductPriceHistory,
-    ProductPurchaseRecord,
-    ProductSearchCandidate,
     ProductSearchResponse,
-    ProductStorePriceGroup,
     ReceiptPreviewResponse,
     ReceiptRead,
     SaveReceiptRequest,
-    SearchResult,
     StoreLookup,
-    StorePriceSummary,
     StoreRead,
 )
 from .services.ocr import extract_receipt_from_image, gemini_config_status
@@ -56,6 +48,7 @@ from .services.parser import parse_receipt_text
 from .services.account import delete_local_account_data
 from .services.receipt_files import claim_upload, record_upload, remove_file
 from .services.storage import save_upload
+from .services import search as product_search
 from .services.geocoding import distance_km, geocode_address, maps_url
 from .services import product_visibility
 from .services import stores as store_service
@@ -178,92 +171,6 @@ def list_products(
     return product_visibility.visible_product_list(db, current_user)
 
 
-@app.get("/products/search", response_model=list[ProductSearchCandidate])
-def search_products(
-    q: str,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-) -> list[ProductSearchCandidate]:
-    query_tokens = query_terms(q)
-    if not query_tokens:
-        return []
-
-    products = list(
-        db.scalars(
-            select(NormalizedProduct)
-            .options(
-                selectinload(NormalizedProduct.aliases),
-                selectinload(NormalizedProduct.receipt_items),
-            )
-            .order_by(NormalizedProduct.name.asc())
-        )
-    )
-
-    candidates = []
-    for product in products:
-        visible_items = [
-            item
-            for item in product.receipt_items
-            if item.user_id == current_user.id
-        ]
-        if product.user_id != current_user.id and not visible_items:
-            continue  # another user's product: never expose its name or aliases (#6)
-        if product_matches_query(product, query_tokens, visible_items):
-            candidates.append(to_product_candidate(product, visible_items))
-    return sorted(
-        candidates,
-        key=lambda candidate: (
-            candidate.lowest_observed_price is None,
-            candidate.lowest_observed_price or 0,
-            candidate.name,
-        ),
-    )
-
-
-@app.get("/products/{product_id}/price-history", response_model=ProductPriceHistory)
-def get_product_price_history(
-    product_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-) -> ProductPriceHistory:
-    product = db.scalar(
-        select(NormalizedProduct).where(NormalizedProduct.id == product_id)
-    )
-    if not product:
-        raise HTTPException(status_code=404, detail="Product not found")
-
-    rows = db.execute(
-        select(ReceiptItem, Store)
-        .join(Store, ReceiptItem.store_id == Store.id)
-        .where(
-            ReceiptItem.normalized_product_id == product_id,
-            visible_item_filter(current_user),
-        )
-    ).all()
-    if product.user_id != current_user.id and not rows:
-        # Another user's product: don't reveal its name (#6).
-        raise HTTPException(status_code=404, detail="Product not found")
-
-    groups: dict[int, tuple[Store, list[ReceiptItem]]] = {}
-    for item, store in rows:
-        if store.id not in groups:
-            groups[store.id] = (store, [])
-        groups[store.id][1].append(item)
-
-    store_groups = [
-        to_store_price_group(store, items)
-        for store, items in groups.values()
-        if items
-    ]
-    store_groups.sort(key=lambda group: (group.lowest_observed_price, group.store_name))
-
-    return ProductPriceHistory(
-        product_id=product.id,
-        product_name=product.name,
-        stores=store_groups,
-    )
-
-
 def not_implemented(ticket: int) -> HTTPException:
     return HTTPException(
         status_code=501,
@@ -288,7 +195,7 @@ def find_products(
     current_user: User = Depends(get_current_user),
 ) -> ProductSearchResponse:
     """Product-first search, step 1 (#7): the user's products matching `q`."""
-    raise not_implemented(7)
+    return product_search.find_products(db, current_user, q)
 
 
 @app.get("/search/products/{product_id}/prices", response_model=ProductPriceComparison)
@@ -309,7 +216,15 @@ def compare_product_prices(
     `price_basis` is #8, `shelf_*` is #9, `lat`/`lng`/`radius_km` filtering of both
     private and community results is #11. The location is never stored.
     """
-    raise not_implemented(7)
+    location = None
+    if lat is not None and lng is not None and radius_km is not None and radius_km > 0:
+        location = product_search.SearchLocation(latitude=lat, longitude=lng, radius_km=radius_km)
+    comparison = product_search.compare_product_prices(
+        db, current_user, product_id, location=location, price_basis=price_basis
+    )
+    if comparison is None:
+        raise HTTPException(status_code=404, detail="Product not found")
+    return comparison
 
 
 @app.post("/items/{item_id}/group", response_model=MoveItemResponse)
@@ -459,100 +374,6 @@ def list_receipts(
             .where(Receipt.user_id == current_user.id)
             .order_by(Receipt.created_at.desc())
         )
-    )
-
-
-@app.get("/items/search", response_model=list[SearchResult])
-def search_items(
-    q: str,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-) -> list[SearchResult]:
-    product_ids = matching_product_ids(db, q)
-    filters = [
-        ReceiptItem.raw_item_name.ilike(f"%{q}%"),
-        NormalizedProduct.name.ilike(f"%{q}%"),
-    ]
-    if product_ids:
-        filters.append(ReceiptItem.normalized_product_id.in_(product_ids))
-
-    rows = db.execute(
-        select(ReceiptItem, Store)
-        .join(Store, ReceiptItem.store_id == Store.id)
-        .outerjoin(
-            NormalizedProduct,
-            ReceiptItem.normalized_product_id == NormalizedProduct.id,
-        )
-        .where(or_(*filters), visible_item_filter(current_user))
-        .order_by(ReceiptItem.purchased_at.desc(), ReceiptItem.price.asc())
-    ).all()
-    return [to_search_result(item, store) for item, store in rows]
-
-
-@app.get("/items/compare", response_model=CompareResult)
-def compare_items(
-    name: str,
-    lat: float | None = None,
-    lng: float | None = None,
-    radius_km: float | None = None,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-) -> CompareResult:
-    product_ids = matching_product_ids(db, name)
-    filters = [
-        ReceiptItem.raw_item_name.ilike(f"%{name}%"),
-        NormalizedProduct.name.ilike(f"%{name}%"),
-    ]
-    if product_ids:
-        filters.append(ReceiptItem.normalized_product_id.in_(product_ids))
-
-    rows = db.execute(
-        select(ReceiptItem, Store)
-        .join(Store, ReceiptItem.store_id == Store.id)
-        .outerjoin(
-            NormalizedProduct,
-            ReceiptItem.normalized_product_id == NormalizedProduct.id,
-        )
-        .where(or_(*filters), visible_item_filter(current_user))
-    ).all()
-    community_rows = []
-    if lat is not None and lng is not None and radius_km is not None and radius_km > 0:
-        public_rows = db.execute(
-            select(ReceiptItem, Store)
-            .join(Store, ReceiptItem.store_id == Store.id)
-            .outerjoin(
-                NormalizedProduct,
-                ReceiptItem.normalized_product_id == NormalizedProduct.id,
-            )
-            .where(
-                or_(*filters),
-                ReceiptItem.is_public.is_(True),
-                ReceiptItem.user_id != current_user.id,
-                Store.latitude.is_not(None),
-                Store.longitude.is_not(None),
-            )
-        ).all()
-        community_rows = [
-            (item, store)
-            for item, store in public_rows
-            if distance_km(lat, lng, store.latitude, store.longitude) <= radius_km
-        ]
-
-    search_results = [to_search_result(item, store) for item, store in rows]
-    search_results.sort(
-        key=lambda result: (
-            result.comparison_price is None,
-            result.comparison_price or result.price,
-            result.store_name,
-        )
-    )
-    summaries = build_store_price_summaries(rows)
-
-    return CompareResult(
-        query=name,
-        matches=search_results,
-        by_store=summaries,
-        community_prices=build_community_price_summaries(community_rows, lat, lng),
     )
 
 
@@ -820,20 +641,6 @@ def normalization_score(raw_alias: str, candidate: str) -> float:
     return min(1.0, max(sequence, overlap) + abbreviation_bonus)
 
 
-def matching_product_ids(db: Session, query: str) -> list[int]:
-    canonical = canonical_alias(query)
-    return list(
-        db.scalars(
-            select(ProductAlias.normalized_product_id).where(
-                or_(
-                    ProductAlias.alias.ilike(f"%{canonical}%"),
-                    ProductAlias.alias.ilike(f"%{query.lower()}%"),
-                )
-            )
-        )
-    )
-
-
 def parse_quantity(quantity_text: str | None) -> tuple[float | None, str | None]:
     if not quantity_text:
         return None, None
@@ -856,345 +663,6 @@ def canonical_alias(value: str) -> str:
 
 def visible_item_filter(user: User):
     return ReceiptItem.user_id == user.id
-
-
-def build_store_price_summaries(
-    rows: list[tuple[ReceiptItem, Store]],
-) -> list[StorePriceSummary]:
-    grouped: dict[int, tuple[Store, list[ReceiptItem]]] = {}
-    for item, store in rows:
-        if store.id not in grouped:
-            grouped[store.id] = (store, [])
-        grouped[store.id][1].append(item)
-
-    summaries = []
-    for store, items in grouped.values():
-        unit_comparisons = [
-            comparison
-            for item in items
-            if (comparison := calculate_unit_comparison(item)).comparison_price is not None
-        ]
-        prices = [item.price for item in items]
-        if unit_comparisons:
-            lowest_unit = min(unit_comparisons, key=lambda comparison: comparison.comparison_price or 0)
-            summaries.append(
-                StorePriceSummary(
-                    store_name=store.name,
-                    lowest_price=round(min(prices), 2),
-                    highest_price=round(max(prices), 2),
-                    average_price=round(sum(prices) / len(prices), 2),
-                    observations=len(items),
-                    lowest_unit_price=lowest_unit.unit_price,
-                    lowest_unit_price_label=lowest_unit.unit_price_label,
-                    comparison_price=lowest_unit.comparison_price or min(prices),
-                    comparison_basis=lowest_unit.comparison_basis,
-                    comparison_reliable=True,
-                )
-            )
-        else:
-            lowest_total = min(prices)
-            summaries.append(
-                StorePriceSummary(
-                    store_name=store.name,
-                    lowest_price=round(lowest_total, 2),
-                    highest_price=round(max(prices), 2),
-                    average_price=round(sum(prices) / len(prices), 2),
-                    observations=len(items),
-                    comparison_price=round(lowest_total, 2),
-                    comparison_basis="total",
-                    comparison_reliable=False,
-                    comparison_warning="Missing quantity or unit; comparing total item price.",
-                )
-            )
-
-    summaries.sort(key=lambda summary: (summary.comparison_price, summary.store_name))
-    return summaries
-
-
-def build_community_price_summaries(
-    rows: list[tuple[ReceiptItem, Store]],
-    latitude: float | None,
-    longitude: float | None,
-) -> list[CommunityPriceSummary]:
-    grouped: dict[tuple[int, int | None], tuple[Store, list[ReceiptItem]]] = {}
-    for item, store in rows:
-        key = (store.id, item.normalized_product_id)
-        if key not in grouped:
-            grouped[key] = (store, [])
-        grouped[key][1].append(item)
-
-    summaries = []
-    for store, items in grouped.values():
-        most_recent = max(items, key=lambda item: item.purchased_at or date.min)
-        comparison = calculate_unit_comparison(most_recent)
-        comparison_price = (
-            comparison.comparison_price
-            if comparison.comparison_price is not None
-            else most_recent.price
-        )
-        summaries.append(
-            CommunityPriceSummary(
-                product_name=most_recent.name,
-                store_name=store.name,
-                price=round(most_recent.price, 2),
-                unit_price=comparison.unit_price,
-                unit_price_label=comparison.unit_price_label,
-                comparison_price=round(comparison_price, 2),
-                comparison_basis=comparison.comparison_basis,
-                comparison_reliable=comparison.reliable,
-                comparison_warning=comparison.warning,
-                seen_at=most_recent.purchased_at,
-                observations=len(items),
-                distance_km=round(
-                    distance_km(latitude, longitude, store.latitude, store.longitude),
-                    1,
-                )
-                if (
-                    latitude is not None
-                    and longitude is not None
-                    and store.latitude is not None
-                    and store.longitude is not None
-                )
-                else 0,
-                maps_url=maps_url(store.latitude, store.longitude)
-                if store.latitude is not None and store.longitude is not None
-                else "",
-            )
-        )
-
-    summaries.sort(
-        key=lambda summary: (
-            not summary.comparison_reliable,
-            summary.comparison_price,
-            summary.store_name,
-        )
-    )
-    return summaries
-
-
-class UnitComparison:
-    def __init__(
-        self,
-        unit_price: float | None,
-        unit_price_label: str | None,
-        comparison_price: float | None,
-        comparison_basis: str,
-        reliable: bool,
-        warning: str | None,
-    ) -> None:
-        self.unit_price = unit_price
-        self.unit_price_label = unit_price_label
-        self.comparison_price = comparison_price
-        self.comparison_basis = comparison_basis
-        self.reliable = reliable
-        self.warning = warning
-
-
-def calculate_unit_comparison(item: ReceiptItem) -> UnitComparison:
-    if item.unit_price is not None and item.unit_price > 0 and item.unit_price_unit:
-        normalized_unit_price = normalize_explicit_unit_price(
-            item.unit_price,
-            item.unit_price_unit,
-        )
-        if normalized_unit_price:
-            comparison_price, unit, label = normalized_unit_price
-            return UnitComparison(
-                round(comparison_price, 2),
-                label,
-                round(comparison_price, 2),
-                f"unit:{unit}",
-                True,
-                None,
-            )
-
-    if not item.quantity or item.quantity <= 0:
-        return UnitComparison(
-            None,
-            None,
-            None,
-            "total",
-            False,
-            "Missing quantity; comparing total item price.",
-        )
-    if not item.unit:
-        return UnitComparison(
-            None,
-            None,
-            None,
-            "total",
-            False,
-            "Missing unit; comparing total item price.",
-        )
-
-    normalized = normalize_unit(item.unit)
-    if not normalized:
-        return UnitComparison(
-            None,
-            None,
-            None,
-            "total",
-            False,
-            f"Unsupported unit '{item.unit}'; comparing total item price.",
-        )
-
-    quantity, unit, label = normalized
-    base_quantity = item.quantity * quantity
-    if base_quantity <= 0:
-        return UnitComparison(
-            None,
-            None,
-            None,
-            "total",
-            False,
-            "Invalid quantity; comparing total item price.",
-        )
-
-    unit_price = round(item.price / base_quantity, 2)
-    return UnitComparison(unit_price, label, unit_price, f"unit:{unit}", True, None)
-
-
-def normalize_explicit_unit_price(
-    unit_price: float,
-    unit: str,
-) -> tuple[float, str, str] | None:
-    normalized = normalize_unit(unit)
-    if not normalized:
-        return None
-
-    unit_quantity, canonical_unit, label = normalized
-    return unit_price / unit_quantity, canonical_unit, label
-
-
-def normalize_unit(unit: str) -> tuple[float, str, str] | None:
-    normalized = unit.strip().lower()
-    normalized = normalized.rstrip(".")
-    unit_map = {
-        "kg": (1.0, "kg", "per kg"),
-        "kilogram": (1.0, "kg", "per kg"),
-        "kilograms": (1.0, "kg", "per kg"),
-        "g": (0.001, "kg", "per kg"),
-        "gram": (0.001, "kg", "per kg"),
-        "grams": (0.001, "kg", "per kg"),
-        "100g": (0.1, "kg", "per kg"),
-        "lb": (0.453592, "kg", "per kg"),
-        "lbs": (0.453592, "kg", "per kg"),
-        "pound": (0.453592, "kg", "per kg"),
-        "pounds": (0.453592, "kg", "per kg"),
-        "oz": (0.0283495, "kg", "per kg"),
-        "ounce": (0.0283495, "kg", "per kg"),
-        "ounces": (0.0283495, "kg", "per kg"),
-        "l": (1.0, "l", "per L"),
-        "liter": (1.0, "l", "per L"),
-        "liters": (1.0, "l", "per L"),
-        "litre": (1.0, "l", "per L"),
-        "litres": (1.0, "l", "per L"),
-        "ml": (0.001, "l", "per L"),
-        "milliliter": (0.001, "l", "per L"),
-        "milliliters": (0.001, "l", "per L"),
-        "ct": (1.0, "item", "per item"),
-        "count": (1.0, "item", "per item"),
-        "item": (1.0, "item", "per item"),
-        "items": (1.0, "item", "per item"),
-        "each": (1.0, "item", "per item"),
-        "ea": (1.0, "item", "per item"),
-    }
-    return unit_map.get(normalized)
-
-
-def to_search_result(item: ReceiptItem, store: Store) -> SearchResult:
-    comparison = calculate_unit_comparison(item)
-    comparison_price = comparison.comparison_price if comparison.comparison_price is not None else item.price
-    return SearchResult(
-        item_id=item.id,
-        raw_item_name=item.raw_item_name,
-        name=item.name,
-        normalized_product_name=item.normalized_product_name,
-        quantity=item.quantity,
-        unit=item.unit,
-        source_unit_price=item.unit_price,
-        source_unit_price_unit=item.unit_price_unit,
-        price=item.price,
-        unit_price=comparison.unit_price,
-        unit_price_label=comparison.unit_price_label,
-        comparison_price=round(comparison_price, 2),
-        comparison_basis=comparison.comparison_basis,
-        comparison_reliable=comparison.reliable,
-        comparison_warning=comparison.warning,
-        store_id=store.id,
-        store_name=store.name,
-        purchased_at=item.purchased_at,
-        receipt_id=item.receipt_id,
-    )
-
-
-def to_product_candidate(
-    product: NormalizedProduct,
-    visible_items: list[ReceiptItem],
-) -> ProductSearchCandidate:
-    purchases = visible_items
-    sorted_by_recent = sorted(
-        purchases,
-        key=lambda item: item.purchased_at or date.min,
-        reverse=True,
-    )
-    return ProductSearchCandidate(
-        product_id=product.id,
-        name=product.name,
-        category=product.category,
-        aliases=sorted(alias.alias for alias in product.aliases),
-        matched_raw_item_names=sorted({item.raw_item_name for item in purchases}),
-        lowest_observed_price=round(min((item.price for item in purchases), default=0), 2)
-        if purchases
-        else None,
-        most_recent_observed_price=round(sorted_by_recent[0].price, 2)
-        if sorted_by_recent
-        else None,
-        last_purchased_at=sorted_by_recent[0].purchased_at if sorted_by_recent else None,
-    )
-
-
-def to_store_price_group(store: Store, items: list[ReceiptItem]) -> ProductStorePriceGroup:
-    purchases_by_price = sorted(items, key=lambda item: (item.price, item.purchased_at or ""))
-    purchases_by_recent = sorted(
-        items,
-        key=lambda item: item.purchased_at or date.min,
-        reverse=True,
-    )
-    most_recent = purchases_by_recent[0]
-    return ProductStorePriceGroup(
-        store_id=store.id,
-        store_name=store.name,
-        lowest_observed_price=round(purchases_by_price[0].price, 2),
-        most_recent_observed_price=round(most_recent.price, 2),
-        last_purchased_at=most_recent.purchased_at,
-        purchases=[
-            ProductPurchaseRecord(
-                item_id=item.id,
-                receipt_id=item.receipt_id,
-                raw_item_name=item.raw_item_name,
-                price=round(item.price, 2),
-                unit_price=item.unit_price,
-                unit_price_unit=item.unit_price_unit,
-                quantity=item.quantity,
-                unit=item.unit,
-                purchased_at=item.purchased_at,
-            )
-            for item in purchases_by_price
-        ],
-    )
-
-
-def product_matches_query(
-    product: NormalizedProduct,
-    tokens: list[str],
-    visible_items: list[ReceiptItem],
-) -> bool:
-    searchable_parts = [product.name]
-    searchable_parts.extend(alias.alias for alias in product.aliases)
-    searchable_parts.extend(item.raw_item_name for item in visible_items)
-    searchable_text = " ".join(canonical_alias(part) for part in searchable_parts)
-    searchable_tokens = set(query_terms(searchable_text))
-    return all(token in searchable_tokens or token in searchable_text for token in tokens)
 
 
 def query_terms(value: str) -> list[str]:

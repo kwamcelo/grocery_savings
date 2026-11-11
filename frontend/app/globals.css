@@ -993,6 +993,122 @@ tr:last-child td {
   }
 }
 
+/* ---------------------------------------------------------------- product-first search (#7)
+   Mobile-first: one column of cards, a large search box at the top. */
+
+.search-page {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.search-box {
+  display: flex;
+  gap: 8px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px 0;
+  background: var(--background);
+}
+
+.search-box input {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 20px;
+}
+
+.search-box input:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.search-box button {
+  min-width: 56px;
+  min-height: 56px;
+  justify-content: center;
+}
+
+.product-picker ul,
+.price-cards {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.picker-option {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-height: 56px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+}
+
+.picker-option.selected {
+  border-color: var(--accent);
+  background: var(--surface-muted);
+}
+
+.picker-option small {
+  color: var(--muted);
+}
+
+.result-section h2 {
+  margin: 8px 0 10px;
+  font-size: 18px;
+}
+
+.price-card {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.price-card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.price-card h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.headline-price {
+  font-size: 20px;
+  white-space: nowrap;
+}
+
+.variant-tags {
+  margin: 0;
+  color: var(--accent-strong);
+  font-size: 14px;
+}
+
+.price-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 /* (#5) store location found on upload, for confirmation */
 .store-lookup {
   display: flex;

@@ -1,5 +1,5 @@
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 
 
@@ -43,6 +43,23 @@ class ParsedItem:
     unit_price: float | None
     unit_price_unit: str | None
     price: float
+    # (#4) structured extraction only; the text parser leaves these empty.
+    regular_price: float | None = None
+    deal: str | None = None
+    group: str | None = None
+    brand: str | None = None
+    attributes: dict = field(default_factory=dict)
+    confidence: float | None = None
+
+
+@dataclass
+class ExcludedLine:
+    """A printed line that is not an item: deposit, recycling/environment fee, bag fee,
+    points redemption (#4). Kept for the subtotal checksum."""
+
+    source_line: str
+    amount: float
+    kind: str | None = None
 
 
 @dataclass
@@ -51,6 +68,10 @@ class ParsedReceipt:
     store_location_text: str | None
     purchased_at: date | None
     items: list[ParsedItem]
+    # (#4) the date exactly as printed, and the printed subtotal plus excluded lines.
+    purchased_at_text: str | None = None
+    subtotal: float | None = None
+    excluded_lines: list[ExcludedLine] = field(default_factory=list)
 
 
 def parse_receipt_text(raw_text: str) -> ParsedReceipt:

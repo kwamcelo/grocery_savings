@@ -1,11 +1,16 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { Plus, ReceiptText, Save, Trash2, Upload } from "lucide-react";
+import { Plus, ReceiptText, Save, Upload } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 import {
-  NormalizationSuggestion,
+  ReceiptLineEditor,
+  ReviewLine,
+  emptyReviewLine,
+  reviewLineFromParsed,
+} from "@/components/ReceiptLineEditor";
+import {
   Receipt,
   ReceiptPreviewResponse,
   formatMoney,
@@ -13,18 +18,7 @@ import {
   saveReceipt,
 } from "@/lib/api";
 
-type ReviewItem = {
-  name: string;
-  quantity: string;
-  unit: string;
-  unitPrice: string;
-  unitPriceUnit: string;
-  price: string;
-  source_line: string | null;
-  suggestion: NormalizationSuggestion | null;
-  confirmed_product_id: number | null;
-  rejected_suggestion: boolean;
-};
+type ReviewItem = ReviewLine;
 
 export default function UploadPage() {
   const [file, setFile] = useState<File | null>(null);
@@ -54,22 +48,7 @@ export default function UploadPage() {
       setStoreName(result.parsed.store_name);
       setStoreLocation(result.parsed.store_location_text ?? "");
       setPurchasedAt(result.parsed.purchased_at ?? "");
-      setItems(
-        result.parsed.items.map((item) => ({
-          name: item.name,
-          quantity: item.quantity ?? "",
-          unit: item.unit ?? "",
-          unitPrice: item.unit_price === null ? "" : String(item.unit_price),
-          unitPriceUnit: item.unit_price_unit ?? "",
-          price: String(item.price),
-          source_line: item.line,
-          suggestion: item.normalization_suggestion,
-          confirmed_product_id: item.normalization_suggestion?.auto_match
-            ? item.normalization_suggestion.product_id
-            : null,
-          rejected_suggestion: false,
-        })),
-      );
+      setItems(result.parsed.items.map(reviewLineFromParsed));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");
     } finally {
@@ -95,8 +74,13 @@ export default function UploadPage() {
         unit_price_unit: item.unitPriceUnit.trim() || null,
         price: Number(item.price),
         source_line: item.source_line,
-        normalized_product_id: item.confirmed_product_id,
-        reject_normalization_suggestion: item.rejected_suggestion,
+        group: item.group.trim() || null,
+        brand: item.brand.trim() || null,
+        attributes: item.attributes,
+        regular_price: item.regularPrice.trim() ? Number(item.regularPrice) : null,
+        deal: item.deal.trim() || null,
+        normalized_product_id: null,
+        reject_normalization_suggestion: false,
       }));
 
     if (correctedItems.length === 0) {
@@ -109,6 +93,7 @@ export default function UploadPage() {
         (item) =>
           !Number.isFinite(item.price) ||
           item.price < 0 ||
+          (item.regular_price !== null && (!Number.isFinite(item.regular_price) || item.regular_price < 0)) ||
           (item.unit_price !== null && (!Number.isFinite(item.unit_price) || item.unit_price < 0)),
       )
     ) {
@@ -158,21 +143,7 @@ export default function UploadPage() {
   }
 
   function addItem() {
-    setItems((current) => [
-      ...current,
-      {
-        name: "",
-        quantity: "",
-        unit: "",
-        unitPrice: "",
-        unitPriceUnit: "",
-        price: "",
-        source_line: null,
-        suggestion: null,
-        confirmed_product_id: null,
-        rejected_suggestion: false,
-      },
-    ]);
+    setItems((current) => [...current, emptyReviewLine()]);
   }
 
   return (
@@ -246,91 +217,30 @@ export default function UploadPage() {
             </label>
           </div>
 
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Item name</th>
-                  <th>Quantity</th>
-                  <th>Unit</th>
-                  <th>Price per unit</th>
-                  <th>Per</th>
-                  <th>Suggested product</th>
-                  <th className="numeric">Price</th>
-                  <th aria-label="Actions" />
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item, index) => (
-                  <tr key={`${item.source_line ?? "manual"}-${index}`}>
-                    <td data-label="Item name">
-                      <input
-                        className="table-input"
-                        value={item.name}
-                        onChange={(event) => updateItem(index, { name: event.target.value })}
-                      />
-                    </td>
-                    <td data-label="Quantity">
-                      <input
-                        className="table-input"
-                        value={item.quantity}
-                        onChange={(event) =>
-                          updateItem(index, { quantity: event.target.value })
-                        }
-                      />
-                    </td>
-                    <td data-label="Unit">
-                      <input
-                        className="table-input"
-                        value={item.unit}
-                        onChange={(event) => updateItem(index, { unit: event.target.value })}
-                      />
-                    </td>
-                    <td data-label="Price per unit">
-                      <input
-                        className="table-input numeric"
-                        min="0"
-                        step="0.01"
-                        type="number"
-                        value={item.unitPrice}
-                        onChange={(event) => updateItem(index, { unitPrice: event.target.value })}
-                      />
-                    </td>
-                    <td data-label="Per">
-                      <input
-                        className="table-input"
-                        placeholder={item.unit || "lb"}
-                        value={item.unitPriceUnit}
-                        onChange={(event) =>
-                          updateItem(index, { unitPriceUnit: event.target.value })
-                        }
-                      />
-                    </td>
-                    <td data-label="Suggested item">{renderSuggestion(item, index, updateItem)}</td>
-                    <td data-label="Price">
-                      <input
-                        className="table-input numeric"
-                        min="0"
-                        step="0.01"
-                        type="number"
-                        value={item.price}
-                        onChange={(event) => updateItem(index, { price: event.target.value })}
-                      />
-                    </td>
-                    <td className="numeric row-action-cell">
-                      <button
-                        aria-label="Remove item"
-                        className="icon-button"
-                        type="button"
-                        onClick={() => removeItem(index)}
-                      >
-                        <Trash2 size={16} aria-hidden="true" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          {preview.parsed.purchased_at_needs_review ? (
+            <p className="warning-note">
+              Please check the purchase date: it looks misread (in the future, more than 18 months
+              ago, or unreadable on the receipt).
+            </p>
+          ) : null}
+
+          {preview.parsed.subtotal_mismatch ? (
+            <p className="warning-note">
+              These lines don&rsquo;t add up to the printed subtotal
+              {preview.parsed.subtotal !== null ? ` (${formatMoney(preview.parsed.subtotal)})` : ""}, so a price
+              may be misread. Compare the prices with your receipt before saving.
+            </p>
+          ) : null}
+
+          <div className="line-list">
+            {items.map((item, index) => (
+              <ReceiptLineEditor
+                key={`${item.source_line ?? "manual"}-${index}`}
+                line={item}
+                onChange={(patch) => updateItem(index, patch)}
+                onRemove={() => removeItem(index)}
+              />
+            ))}
           </div>
 
           <div className="actions">
@@ -356,75 +266,6 @@ export default function UploadPage() {
           <pre className="ocr-text">{preview.extracted_text}</pre>
         </section>
       ) : null}
-    </div>
-  );
-}
-
-function renderSuggestion(
-  item: ReviewItem,
-  index: number,
-  updateItem: (index: number, patch: Partial<ReviewItem>) => void,
-) {
-  if (!item.suggestion) {
-    return <span className="muted">No suggestion</span>;
-  }
-
-  if (item.rejected_suggestion) {
-    return (
-      <div className="suggestion-cell">
-        <span className="muted">Rejected</span>
-        <button
-          className="secondary mini-button"
-          type="button"
-          onClick={() =>
-            updateItem(index, {
-              rejected_suggestion: false,
-              confirmed_product_id: null,
-            })
-          }
-        >
-          Undo
-        </button>
-      </div>
-    );
-  }
-
-  const confirmed = item.confirmed_product_id === item.suggestion.product_id;
-
-  return (
-    <div className={confirmed ? "suggestion-cell confirmed" : "suggestion-cell"}>
-      <span>
-        <strong>{item.suggestion.product_name}</strong>
-        <small>
-          {Math.round(item.suggestion.score * 100)}% match on &ldquo;{item.suggestion.matched_on}&rdquo;
-        </small>
-      </span>
-      <span className="suggestion-actions">
-        <button
-          className={confirmed ? "mini-button" : "secondary mini-button"}
-          type="button"
-          onClick={() =>
-            updateItem(index, {
-              confirmed_product_id: item.suggestion?.product_id ?? null,
-              rejected_suggestion: false,
-            })
-          }
-        >
-          {confirmed ? "Confirmed" : "Confirm"}
-        </button>
-        <button
-          className="secondary mini-button"
-          type="button"
-          onClick={() =>
-            updateItem(index, {
-              confirmed_product_id: null,
-              rejected_suggestion: true,
-            })
-          }
-        >
-          Reject
-        </button>
-      </span>
     </div>
   );
 }

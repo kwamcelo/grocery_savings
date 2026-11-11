@@ -992,3 +992,118 @@ tr:last-child td {
     min-width: 0;
   }
 }
+
+/* Upload review lines (#4) */
+.line-list {
+  display: grid;
+  gap: 10px;
+}
+
+.line-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 10px 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.line-card.flagged {
+  border-color: var(--warning);
+  border-left-width: 4px;
+}
+
+.line-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.line-toggle {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  padding: 4px 0;
+  text-align: left;
+  font-weight: 600;
+}
+
+.line-toggle:hover {
+  background: transparent;
+  color: var(--accent-strong);
+}
+
+.line-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.line-summary {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.9rem;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.line-price {
+  font-variant-numeric: tabular-nums;
+}
+
+.review-badge {
+  margin: 0;
+  color: var(--warning);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.line-deal {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.line-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.line-fields label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.line-fields input {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  font: inherit;
+  color: var(--text);
+  min-width: 0;
+}
+
+.line-source {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.warning-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: #fbefe8;
+  color: var(--warning);
+  font-weight: 600;
+}

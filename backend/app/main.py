@@ -53,6 +53,7 @@ from .schemas import (
 )
 from .services.ocr import extract_receipt_from_image, gemini_config_status
 from .services.parser import parse_receipt_text
+from .services.scan import review_receipt
 from .services.storage import save_upload
 from .services.geocoding import distance_km, geocode_address, geocode_store_by_id, maps_url
 
@@ -348,7 +349,7 @@ async def upload_receipt(
         image_path=str(saved_path),
         original_filename=file.filename,
         extracted_text=raw_text,
-        parsed=to_parsed_receipt_response(parsed, db),
+        parsed=to_parsed_receipt_response(parsed, db, current_user),
     )
 
 
@@ -1219,12 +1220,13 @@ def singularize(term: str) -> str:
     return term
 
 
-def to_parsed_receipt_response(parsed, db: Session | None = None) -> ParsedReceiptRead:
-    return ParsedReceiptRead(
-        store_name=parsed.store_name,
-        store_location_text=parsed.store_location_text,
-        purchased_at=parsed.purchased_at,
-        items=[
+def to_parsed_receipt_response(parsed, db: Session | None = None, user: User | None = None) -> ParsedReceiptRead:
+    """The upload preview. With a user, each line is grouped and flagged for review (#4)."""
+    review = review_receipt(db, user.id, parsed) if db is not None and user is not None else None
+    items = []
+    for index, item in enumerate(parsed.items):
+        line_review = review.lines[index] if review else None
+        items.append(
             {
                 "line": item.line,
                 "name": item.name,
@@ -1233,12 +1235,28 @@ def to_parsed_receipt_response(parsed, db: Session | None = None) -> ParsedRecei
                 "unit_price": item.unit_price,
                 "unit_price_unit": item.unit_price_unit,
                 "price": item.price,
+                "regular_price": item.regular_price,
+                "deal": item.deal,
+                "group": line_review.group if line_review else item.group,
+                "group_id": line_review.group_id if line_review else None,
+                "brand": line_review.brand if line_review else item.brand,
+                "attributes": line_review.attributes if line_review else item.attributes,
+                "confidence": item.confidence,
+                "needs_review": line_review.needs_review if line_review else False,
+                "review_reasons": line_review.review_reasons if line_review else [],
                 "normalization_suggestion": to_normalization_suggestion(
                     find_product_match(db, item.name) if db else None
                 ),
             }
-            for item in parsed.items
-        ],
+        )
+    return ParsedReceiptRead(
+        store_name=parsed.store_name,
+        store_location_text=parsed.store_location_text,
+        purchased_at=parsed.purchased_at,
+        purchased_at_needs_review=review.purchased_at_needs_review if review else False,
+        subtotal=parsed.subtotal,
+        subtotal_mismatch=review.subtotal_mismatch if review else False,
+        items=items,
     )
 
 

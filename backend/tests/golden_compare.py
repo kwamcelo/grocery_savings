@@ -23,12 +23,12 @@ ADDRESS_SIMILARITY = 0.8
 
 NOT_YET_PRODUCED = {
     "store.branch",
-    "item.group",
-    "item.brand",
-    "item.attributes",
+    # Attributes other than `organic` are checked loosely by nobody yet: their keys and
+    # wording legitimately vary ("rosemary mint" vs "rosemary & mint").
+    "item.attributes (other than organic)",
+    # needs_review depends on the shared catalog (an empty golden-tier database flags every
+    # line as a new group); the replay tier checks it with the catalog populated.
     "item.needs_review",
-    "item.deal",
-    "item.regular_price",
 }
 
 
@@ -187,6 +187,7 @@ def compare_items(expected_items: list[dict], actual_items: list[dict], result: 
                 f"item price: {expected_item['name']!r} expected ${expected_item['price']:.2f}, "
                 f"extracted {actual['name']!r} at ${actual['price']:.2f}"
             )
+        compare_item_details(expected_item, actual, result)
 
     for e, a in pair_greedily(same_price):
         expected_item, actual = expected_items[e], actual_items[a]
@@ -195,6 +196,7 @@ def compare_items(expected_items: list[dict], actual_items: list[dict], result: 
             f"(line {expected_item.get('source_line')!r}), extracted {actual['name']!r} "
             f"at ${actual['price']:.2f}"
         )
+        compare_item_details(expected_item, actual, result)
 
     for e in expected_left:
         expected_item = expected_items[e]
@@ -204,3 +206,37 @@ def compare_items(expected_items: list[dict], actual_items: list[dict], result: 
     for a in actual_left:
         actual = actual_items[a]
         result.mismatches.append(f"unexpected item: {actual['name']!r} at ${actual['price']:.2f}")
+
+
+def is_organic(attributes: dict | None) -> bool:
+    value = (attributes or {}).get("organic")
+    return value is True or str(value).lower() == "true"
+
+
+def compare_item_details(expected_item: dict, actual: dict, result: Comparison) -> None:
+    """Group (exact, case/punctuation-insensitive), brand, organic, deal and regular price."""
+    if "group" not in expected_item:
+        return
+    label = repr(expected_item["name"])
+    if normalize(actual.get("group")) != normalize(expected_item["group"]):
+        result.mismatches.append(
+            f"item group: {label} expected {expected_item['group']!r}, extracted {actual.get('group')!r}"
+        )
+    if normalize(actual.get("brand")) != normalize(expected_item.get("brand")):
+        result.mismatches.append(
+            f"item brand: {label} expected {expected_item.get('brand')!r}, extracted {actual.get('brand')!r}"
+        )
+    if is_organic(actual.get("attributes")) != is_organic(expected_item.get("attributes")):
+        result.mismatches.append(f"item organic: {label} expected {is_organic(expected_item.get('attributes'))}")
+    if bool(actual.get("deal")) != bool(expected_item.get("deal")):
+        result.mismatches.append(
+            f"item deal: {label} expected {expected_item.get('deal')!r}, extracted {actual.get('deal')!r}"
+        )
+    expected_regular = expected_item.get("regular_price")
+    actual_regular = actual.get("regular_price")
+    if actual_regular is None:
+        actual_regular = actual["price"]
+    if expected_regular is not None and abs(actual_regular - expected_regular) > PRICE_TOLERANCE + 1e-9:
+        result.mismatches.append(
+            f"item regular price: {label} expected ${expected_regular:.2f}, extracted ${actual_regular:.2f}"
+        )

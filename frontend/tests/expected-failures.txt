@@ -9,11 +9,6 @@
 # lines for tests that already exist on main (backend/tests/test_expected_failures_manifest.py
 # enforces this). See the root CLAUDE.md, "Acceptance tests and expected failures".
 
-tests/t04-upload.test.tsx::[#4] a corrected group is what gets saved
-tests/t04-upload.test.tsx::[#4] an implausible purchase date asks to be confirmed
-tests/t04-upload.test.tsx::[#4] confident lines are collapsed but can be expanded and edited
-tests/t04-upload.test.tsx::[#4] flagged lines are expanded and marked for review
-tests/t04-upload.test.tsx::[#4] saving sends group, brand, attributes, regular price and deal for every line
 tests/t05-upload-store.test.tsx::[#5] saving sends the chain and the confirmed lookup
 tests/t05-upload-store.test.tsx::[#5] shows the address found by store-name lookup for confirmation
 tests/t07-search.test.tsx::[#7] each card shows the most recent price, the lowest ever and how old the price is

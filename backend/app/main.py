@@ -56,8 +56,9 @@ from .services.parser import parse_receipt_text
 from .services.account import delete_local_account_data
 from .services.receipt_files import claim_upload, record_upload, remove_file
 from .services.storage import save_upload
-from .services.geocoding import distance_km, geocode_address, geocode_store_by_id, maps_url
+from .services.geocoding import distance_km, geocode_address, maps_url
 from .services import product_visibility
+from .services import stores as store_service
 
 
 app = FastAPI(title="Grocery Receipt Price Tracker API")
@@ -351,7 +352,16 @@ async def upload_receipt(
         upload_id=receipt_upload.id,
         original_filename=file.filename,
         extracted_text=raw_text,
-        parsed=to_parsed_receipt_response(parsed, db, current_user),
+        parsed=with_store_preview(to_parsed_receipt_response(parsed, db, current_user)),
+    )
+
+
+def with_store_preview(parsed: ParsedReceiptRead) -> ParsedReceiptRead:
+    """Add the store's chain, branch and looked-up location for the user to confirm (#5)."""
+    return parsed.model_copy(
+        update=store_service.store_preview(
+            parsed.store_name, parsed.store_location_text, parsed.store_chain
+        )
     )
 
 
@@ -427,8 +437,10 @@ def save_receipt(
     receipt.items = receipt_items
 
     db.commit()
-    if store.location_text and store.latitude is None and store.longitude is None:
-        background_tasks.add_task(geocode_store_by_id, store.id)
+    if payload.store_lookup is None and store.location_text and store.latitude is None:
+        # No lookup confirmed on upload: look the store up after responding, in the
+        # request's own database.
+        background_tasks.add_task(store_service.geocode_store_by_id, store.id, db.get_bind())
     return load_receipt(db, receipt.id, current_user)
 
 
@@ -567,38 +579,10 @@ def get_or_create_store(
     branch: str | None = None,
     lookup: StoreLookup | None = None,
 ) -> Store:
-    """The user's store for a receipt. Still matched by name only; #5 replaces this with
-    chain + branch matching (same chain within ~100 m = same branch)."""
-    store_name = " ".join(name.split()).strip() or "Unknown Store"
-    store = db.scalar(
-        select(Store).where(
-            func.lower(Store.name) == store_name.lower(),
-            Store.user_id == user_id,
-        )
+    """The user's store (branch) for a receipt: chain + location, see services/stores.py."""
+    return store_service.find_or_create_branch(
+        db, name, user_id, location_text=location_text, chain=chain, branch=branch, lookup=lookup
     )
-    if not store:
-        store = Store(
-            name=store_name,
-            user_id=user_id,
-            chain=" ".join((chain or "").split()) or store_name,
-            branch=" ".join((branch or "").split()) or None,
-        )
-        db.add(store)
-    if location_text and not store.location_text:
-        store.location_text = location_text
-    if (
-        lookup
-        and lookup.latitude is not None
-        and lookup.longitude is not None
-        and store.latitude is None
-    ):
-        store.latitude = lookup.latitude
-        store.longitude = lookup.longitude
-        store.address = lookup.address
-        store.location_source = lookup.source
-        store.geocoded_at = datetime.utcnow()
-    db.flush()
-    return store
 
 
 def resolve_product_for_saved_item(

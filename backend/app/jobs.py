@@ -4,21 +4,11 @@
 """
 
 import argparse
-from datetime import datetime, timedelta
-
-from sqlalchemy.orm import Session
 
 from .db import SessionLocal
+from .services.receipt_files import purge_abandoned_uploads
 
-
-ABANDONED_UPLOAD_AGE = timedelta(hours=24)
-
-
-def purge_abandoned_uploads(db: Session, now: datetime | None = None) -> int:
-    """Delete uploads (file and row) that were never attached to a saved receipt and are
-    older than 24 hours at `now` (default: the current UTC time). Returns how many were
-    deleted. (#12)"""
-    raise NotImplementedError("purge_abandoned_uploads is implemented by issue #12")
+__all__ = ["main", "purge_abandoned_uploads"]
 
 
 def main(argv: list[str] | None = None) -> int:

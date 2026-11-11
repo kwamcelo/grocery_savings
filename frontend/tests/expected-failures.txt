@@ -39,4 +39,3 @@ tests/t11-location.test.tsx::[#11] falls back to a postal code when location is 
 tests/t11-location.test.tsx::[#11] one radius selector of 5, 10 or 25 km re-runs the search
 tests/t11-location.test.tsx::[#11] sends the location and radius with the search
 tests/t11-location.test.tsx::[#11] stores with unknown location are shown in their own group
-tests/t12-upload-id.test.tsx::[#12] saving references the server-issued upload id, not a path

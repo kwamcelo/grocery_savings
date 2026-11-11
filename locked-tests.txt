@@ -1,0 +1,12 @@
+# Locked acceptance tests.
+#
+# One repo-relative path per line. CI (scripts/check_locked_tests.py) fails when a branch
+# modifies, deletes or renames any path listed here in the base branch's copy of this file.
+# This manifest is itself locked: a branch may only ADD lines to it (to lock new tests),
+# never change or remove existing ones. Unlocking needs the developer to edit this file
+# directly on main.
+locked-tests.txt
+scripts/check_locked_tests.py
+scripts/test_check_locked_tests.sh
+scripts/ci.sh
+.github/workflows/ci.yml

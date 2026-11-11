@@ -1,0 +1,9 @@
+{
+  "receipt": "IMG_4605",
+  "file": "IMG_4605.HEIC",
+  "file_sha256": "e5aaa324f39bfe69b8a2e09f2bb968c3ae4ffc3c0c7fb117d2f045a93b2b3fc1",
+  "prompt_sha256": "108fdcde1416923a05162db8eaac507047d92ec522e71f23f4749cea61d18f73",
+  "model": "gemini-3.5-flash",
+  "recorded_at": "2026-11-10T22:20:30+00:00",
+  "response_text": "```json\n{\n  \"store_name\": \"ARIA MARKET\",\n  \"store_location_text\": \"837 BIDWELL ST. VANCOUVER B.C. V6G 2J7\",\n  \"purchased_at\": \"2026-07-05\",\n  \"items\": [\n    {\n      \"name\": \"SCL POTATO WHITE\",\n      \"quantity\": \"1.49\",\n      \"unit\": \"lb\",\n      \"unit_price\": 1.69,\n      \"unit_price_unit\": \"lb\",\n      \"price\": 2.52,\n      \"source_line\": \"SCL POTATO WHITE 1.49 lb @ $1.69/lb $2.52\"\n    },\n    {\n      \"name\": \"SCL POTATO SWEET\",\n      \"quantity\": \"1.06\",\n      \"unit\": \"lb\",\n      \"unit_price\": 1.99,\n      \"unit_price_unit\": \"lb\",\n      \"price\": 2.11,\n      \"source_line\": \"SCL POTATO SWEET 1.06 lb @ $1.99/lb $2.11\"\n    },\n    {\n      \"name\": \"2.49 CHICKEN DRUMSTICKS\",\n      \"quantity\": \"2.50\",\n      \"unit\": \"lb\",\n      \"unit_price\": 3.49,\n      \"unit_price_unit\": \"lb\",\n      \"price\": 8.72,\n      \"source_line\": \"2.49 CHICKEN DRUMSTICKS 2.50 lb @ $3.49/lb $8.72\"\n    }\n  ]\n}\n```"
+}

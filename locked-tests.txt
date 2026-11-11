@@ -6,3 +6,7 @@
 # never change or remove existing ones. Unlocking needs the developer to edit this file
 # directly on main.
 locked-tests.txt
+scripts/check_locked_tests.py
+scripts/test_check_locked_tests.sh
+scripts/ci.sh
+.github/workflows/ci.yml

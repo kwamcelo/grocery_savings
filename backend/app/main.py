@@ -1,5 +1,5 @@
 import re
-from datetime import date
+from datetime import date, datetime
 from difflib import SequenceMatcher
 from typing import NamedTuple
 
@@ -15,6 +15,7 @@ from .migrations import run_lightweight_migrations
 from .models import (
     NormalizedProduct,
     ProductAlias,
+    ProductGroup,
     Receipt,
     ReceiptItem,
     Store,
@@ -23,21 +24,30 @@ from .models import (
 from .schemas import (
     AccountRead,
     AccountSharingUpdate,
+    Attributes,
     CommunityPriceSummary,
     CompareResult,
+    CorrectedReceiptItem,
     DeleteAccountResponse,
     GeocodedLocation,
+    MoveItemRequest,
+    MoveItemResponse,
     NormalizationSuggestionRead,
     NormalizedProductRead,
     ParsedReceiptRead,
+    PriceBasis,
+    ProductGroupRead,
+    ProductPriceComparison,
     ProductPriceHistory,
     ProductPurchaseRecord,
     ProductSearchCandidate,
+    ProductSearchResponse,
     ProductStorePriceGroup,
     ReceiptPreviewResponse,
     ReceiptRead,
     SaveReceiptRequest,
     SearchResult,
+    StoreLookup,
     StorePriceSummary,
     StoreRead,
 )
@@ -252,6 +262,66 @@ def get_product_price_history(
     )
 
 
+def not_implemented(ticket: int) -> HTTPException:
+    return HTTPException(
+        status_code=501,
+        detail=f"Not implemented yet (issue #{ticket}).",
+    )
+
+
+@app.get("/groups", response_model=list[ProductGroupRead])
+def list_groups(
+    q: str = "",
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(get_current_user),
+) -> list[ProductGroup]:
+    """Shared catalog groups matching `q`, for the "move to another group" picker (#10)."""
+    raise not_implemented(10)
+
+
+@app.get("/search/products", response_model=ProductSearchResponse)
+def find_products(
+    q: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> ProductSearchResponse:
+    """Product-first search, step 1 (#7): the user's products matching `q`."""
+    raise not_implemented(7)
+
+
+@app.get("/search/products/{product_id}/prices", response_model=ProductPriceComparison)
+def compare_product_prices(
+    product_id: int,
+    lat: float | None = None,
+    lng: float | None = None,
+    radius_km: float | None = None,
+    price_basis: PriceBasis = "paid",
+    shelf_price: float | None = None,
+    shelf_unit: str | None = None,
+    shelf_text: str | None = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> ProductPriceComparison:
+    """Product-first search, step 2 (#7): stores ranked for one product variant.
+
+    `price_basis` is #8, `shelf_*` is #9, `lat`/`lng`/`radius_km` filtering of both
+    private and community results is #11. The location is never stored.
+    """
+    raise not_implemented(7)
+
+
+@app.post("/items/{item_id}/group", response_model=MoveItemResponse)
+def move_item_to_group(
+    item_id: int,
+    payload: MoveItemRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> MoveItemResponse:
+    """Move one of the user's receipt items to another (or a new) group and record the
+    user's alias for its line, so future receipts follow (#10)."""
+    raise not_implemented(10)
+
+
 @app.post("/receipts/upload", response_model=ReceiptPreviewResponse)
 async def upload_receipt(
     file: UploadFile = File(...),
@@ -298,6 +368,9 @@ def save_receipt(
         payload.store_name,
         user_id=current_user.id,
         location_text=payload.store_location_text,
+        chain=payload.store_chain,
+        branch=payload.store_branch,
+        lookup=payload.store_lookup,
     )
     receipt = Receipt(
         user_id=current_user.id,
@@ -321,7 +394,7 @@ def save_receipt(
         unit_price_unit = None
         if item.unit_price is not None:
             unit_price_unit = item.unit_price_unit.strip().lower() if item.unit_price_unit else unit
-        normalized_product = resolve_normalized_product_for_item(db, item)
+        normalized_product = resolve_product_for_saved_item(db, item, current_user)
         receipt_items.append(
             ReceiptItem(
                 user_id=current_user.id,
@@ -329,7 +402,10 @@ def save_receipt(
                 store_id=store.id,
                 normalized_product_id=normalized_product.id,
                 raw_item_name=item_name,
+                source_line=item.source_line,
                 price=item.price,
+                regular_price=item.regular_price if item.regular_price is not None else item.price,
+                deal=(item.deal or "").strip() or None,
                 quantity=quantity,
                 unit=unit,
                 unit_price=item.unit_price,
@@ -481,7 +557,12 @@ def get_or_create_store(
     name: str,
     user_id: str | None = None,
     location_text: str | None = None,
+    chain: str | None = None,
+    branch: str | None = None,
+    lookup: StoreLookup | None = None,
 ) -> Store:
+    """The user's store for a receipt. Still matched by name only; #5 replaces this with
+    chain + branch matching (same chain within ~100 m = same branch)."""
     store_name = " ".join(name.split()).strip() or "Unknown Store"
     store = db.scalar(
         select(Store).where(
@@ -489,42 +570,163 @@ def get_or_create_store(
             Store.user_id == user_id,
         )
     )
-    if store:
-        if location_text and not store.location_text:
-            store.location_text = location_text
-        return store
-
-    store = Store(name=store_name, user_id=user_id, location_text=location_text)
-    db.add(store)
+    if not store:
+        store = Store(
+            name=store_name,
+            user_id=user_id,
+            chain=" ".join((chain or "").split()) or store_name,
+            branch=" ".join((branch or "").split()) or None,
+        )
+        db.add(store)
+    if location_text and not store.location_text:
+        store.location_text = location_text
+    if (
+        lookup
+        and lookup.latitude is not None
+        and lookup.longitude is not None
+        and store.latitude is None
+    ):
+        store.latitude = lookup.latitude
+        store.longitude = lookup.longitude
+        store.address = lookup.address
+        store.location_source = lookup.source
+        store.geocoded_at = datetime.utcnow()
     db.flush()
     return store
 
 
-def get_or_create_product_for_raw_item(db: Session, raw_item_name: str) -> NormalizedProduct:
-    alias = canonical_alias(raw_item_name)
-    product = db.scalar(
-        select(NormalizedProduct)
-        .join(ProductAlias)
-        .where(ProductAlias.alias == alias)
-    )
-    if product:
+def resolve_product_for_saved_item(
+    db: Session,
+    item: CorrectedReceiptItem,
+    user: User,
+) -> NormalizedProduct:
+    """Which of the user's product variants a saved line belongs to.
+
+    1. An explicit group (`group_id` or `group`): the user's variant with that group,
+       brand and attributes, created if new; the line becomes the user's alias for it.
+    2. Otherwise the user's own alias for the line.
+    3. Otherwise the legacy name matching.
+    """
+    line = item.source_line or item.name
+    if item.group_id is not None or (item.group and item.group.strip()):
+        group = resolve_group(db, item.group_id, item.group)
+        product = get_or_create_variant(db, user, group, item.brand, item.attributes, item.name)
+        set_user_alias(db, user.id, product.id, line)
         return product
 
-    product_name = normalize_product_name(raw_item_name)
-    product = db.scalar(
-        select(NormalizedProduct).where(func.lower(NormalizedProduct.name) == product_name.lower())
-    )
-    if not product:
-        product = NormalizedProduct(name=product_name)
-        db.add(product)
-        db.flush()
+    for candidate in (line, item.name):
+        product = product_for_user_alias(db, user.id, candidate)
+        if product:
+            return product
 
-    db.add(ProductAlias(normalized_product_id=product.id, alias=alias))
+    return resolve_normalized_product_for_item(db, item, user)
+
+
+def normalize_group_name(name: str) -> str:
+    return canonical_alias(name)
+
+
+def resolve_group(db: Session, group_id: int | None, group_name: str | None) -> ProductGroup:
+    if group_id is not None:
+        group = db.get(ProductGroup, group_id)
+        if not group:
+            raise HTTPException(status_code=404, detail="Group not found")
+        return group
+    return get_or_create_group(db, group_name or "")
+
+
+def get_or_create_group(db: Session, name: str) -> ProductGroup:
+    display_name = " ".join(name.split()).strip() or "Other"
+    normalized = normalize_group_name(display_name) or "other"
+    group = db.scalar(select(ProductGroup).where(ProductGroup.normalized_name == normalized))
+    if not group:
+        group = ProductGroup(name=display_name, normalized_name=normalized)
+        db.add(group)
+        db.flush()
+    return group
+
+
+def normalize_brand(brand: str | None) -> str | None:
+    cleaned = canonical_alias(brand or "")
+    return cleaned or None
+
+
+def clean_attributes(attributes: Attributes | None) -> dict:
+    """Drop empty values; false booleans count as absent ({"organic": false} == {})."""
+    cleaned = {}
+    for key, value in (attributes or {}).items():
+        if value is None or value is False or (isinstance(value, str) and not value.strip()):
+            continue
+        cleaned[str(key).strip().lower()] = value.strip() if isinstance(value, str) else value
+    return cleaned
+
+
+def attribute_identity(attributes: Attributes | None) -> dict:
+    return {
+        key: value.lower() if isinstance(value, str) else value
+        for key, value in clean_attributes(attributes).items()
+    }
+
+
+def get_or_create_variant(
+    db: Session,
+    user: User,
+    group: ProductGroup,
+    brand: str | None,
+    attributes: Attributes | None,
+    item_name: str,
+) -> NormalizedProduct:
+    brand_key = normalize_brand(brand)
+    attributes_key = attribute_identity(attributes)
+    for product in db.scalars(
+        select(NormalizedProduct).where(
+            NormalizedProduct.user_id == user.id,
+            NormalizedProduct.group_id == group.id,
+        )
+    ):
+        if normalize_brand(product.brand) == brand_key and attribute_identity(product.attributes) == attributes_key:
+            return product
+
+    product = NormalizedProduct(
+        user_id=user.id,
+        group_id=group.id,
+        name=normalize_product_name(item_name),
+        brand=" ".join((brand or "").split()) or None,
+        attributes=clean_attributes(attributes) or None,
+    )
+    db.add(product)
     db.flush()
     return product
 
 
-def resolve_normalized_product_for_item(db: Session, item) -> NormalizedProduct:
+def product_for_user_alias(db: Session, user_id: str, raw_line: str) -> NormalizedProduct | None:
+    alias = canonical_alias(raw_line)
+    if not alias:
+        return None
+    return db.scalar(
+        select(NormalizedProduct)
+        .join(ProductAlias, ProductAlias.normalized_product_id == NormalizedProduct.id)
+        .where(ProductAlias.user_id == user_id, ProductAlias.alias == alias)
+    )
+
+
+def set_user_alias(db: Session, user_id: str, product_id: int, raw_line: str) -> str:
+    """Point the user's alias for this line at `product_id` (created or updated)."""
+    alias = canonical_alias(raw_line)
+    if not alias:
+        return alias
+    existing = db.scalar(
+        select(ProductAlias).where(ProductAlias.user_id == user_id, ProductAlias.alias == alias)
+    )
+    if existing:
+        existing.normalized_product_id = product_id
+    else:
+        db.add(ProductAlias(user_id=user_id, normalized_product_id=product_id, alias=alias))
+    db.flush()
+    return alias
+
+
+def resolve_normalized_product_for_item(db: Session, item, user: User) -> NormalizedProduct:
     item_name = item.name.strip()
 
     if item.normalized_product_id and not item.reject_normalization_suggestion:
@@ -534,39 +736,45 @@ def resolve_normalized_product_for_item(db: Session, item) -> NormalizedProduct:
             )
         )
         if product:
-            add_alias_if_missing(db, product.id, item_name)
+            add_alias_if_missing(db, product.id, item_name, user.id)
             return product
 
     if not item.reject_normalization_suggestion:
         match = find_product_match(db, item_name)
         if match and match.auto_match:
-            add_alias_if_missing(db, match.product.id, item_name)
+            add_alias_if_missing(db, match.product.id, item_name, user.id)
             return match.product
 
-    return get_or_create_unmatched_product(db, item_name)
+    return get_or_create_unmatched_product(db, item_name, user)
 
 
-def get_or_create_unmatched_product(db: Session, raw_item_name: str) -> NormalizedProduct:
+def get_or_create_unmatched_product(db: Session, raw_item_name: str, user: User) -> NormalizedProduct:
     product_name = normalize_product_name(raw_item_name)
     product = db.scalar(
-        select(NormalizedProduct).where(func.lower(NormalizedProduct.name) == product_name.lower())
+        select(NormalizedProduct).where(
+            NormalizedProduct.user_id == user.id,
+            func.lower(NormalizedProduct.name) == product_name.lower(),
+        )
     )
     if not product:
-        product = NormalizedProduct(name=product_name)
+        group = get_or_create_group(db, product_name)
+        product = NormalizedProduct(user_id=user.id, group_id=group.id, name=product_name)
         db.add(product)
         db.flush()
 
-    add_alias_if_missing(db, product.id, raw_item_name)
+    add_alias_if_missing(db, product.id, raw_item_name, user.id)
     return product
 
 
-def add_alias_if_missing(db: Session, product_id: int, raw_item_name: str) -> None:
+def add_alias_if_missing(db: Session, product_id: int, raw_item_name: str, user_id: str) -> None:
     alias = canonical_alias(raw_item_name)
     if not alias:
         return
-    existing = db.scalar(select(ProductAlias).where(ProductAlias.alias == alias))
+    existing = db.scalar(
+        select(ProductAlias).where(ProductAlias.user_id == user_id, ProductAlias.alias == alias)
+    )
     if not existing:
-        db.add(ProductAlias(normalized_product_id=product_id, alias=alias))
+        db.add(ProductAlias(user_id=user_id, normalized_product_id=product_id, alias=alias))
         db.flush()
 
 

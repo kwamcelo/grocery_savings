@@ -91,9 +91,8 @@ def replay_extract_receipt_from_image(
     return ocr.receipt_from_gemini_response(recording["response_text"])
 
 
-def replay_geocode_address(address: str) -> geocoding.GeocodeResult | None:
-    if not address.strip():
-        return None
+def replay_geocode_payload(address: str, api_key: str = "") -> dict:
+    """Replay for `request_geocode_payload` (the HTTP boundary): the raw recorded payload."""
     query = normalize_query(address)
     recordings = load_geocoding_recordings()
     if query not in recordings:
@@ -101,7 +100,13 @@ def replay_geocode_address(address: str) -> geocoding.GeocodeResult | None:
             f"No geocoding recording for {query!r}. Run `{RECORD_COMMAND}` "
             "(queries come from tests/corpus.py and the recorded Gemini extractions)."
         )
-    return geocoding.geocode_result_from_payload(recordings[query])
+    return recordings[query]
+
+
+def replay_geocode_address(address: str) -> geocoding.GeocodeResult | None:
+    if not address.strip():
+        return None
+    return geocoding.geocode_result_from_payload(replay_geocode_payload(address))
 
 
 # ---------------------------------------------------------------- freshness

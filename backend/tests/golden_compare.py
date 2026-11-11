@@ -98,7 +98,7 @@ def compare_store(
                 f"address: expected {expected_location!r}, extracted {parsed['store_location_text']!r}"
             )
     else:
-        result.skipped.append("store.address (no printed address; store-name lookup not built yet)")
+        result.skipped.append("store.address (no printed address; looked up by store name)")
 
     if store.get("latitude") is None:
         return

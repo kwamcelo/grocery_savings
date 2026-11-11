@@ -1,12 +1,8 @@
 import math
 import os
 from dataclasses import dataclass
-from datetime import datetime
 
 import httpx
-
-from ..db import SessionLocal
-from ..models import Store
 
 
 @dataclass
@@ -14,6 +10,7 @@ class GeocodeResult:
     latitude: float
     longitude: float
     place_id: str | None = None
+    address: str | None = None  # Google's formatted address
 
 
 def geocode_address(address: str) -> GeocodeResult | None:
@@ -45,41 +42,16 @@ def geocode_result_from_payload(payload: dict) -> GeocodeResult | None:
         latitude=float(location["lat"]),
         longitude=float(location["lng"]),
         place_id=first_result.get("place_id"),
+        address=first_result.get("formatted_address"),
     )
 
 
-def geocode_store_by_id(store_id: int) -> None:
-    db = SessionLocal()
-    try:
-        store = db.get(Store, store_id)
-        if (
-            not store
-            or (store.latitude is not None and store.longitude is not None)
-            or not store.location_text
-        ):
-            return
-
-        query = store_geocode_query(store.name, store.location_text)
-        if not query:
-            return
-        result = geocode_address(query)
-        if not result:
-            return
-
-        store.latitude = result.latitude
-        store.longitude = result.longitude
-        store.maps_place_id = result.place_id
-        store.geocoded_at = datetime.utcnow()
-        db.commit()
-    finally:
-        db.close()
-
-
 def store_geocode_query(store_name: str, location_text: str | None) -> str | None:
-    """The geocoding query used for a store; None when the store can't be geocoded yet."""
-    if not location_text:
-        return None
-    return f"{store_name}, {location_text}"
+    """The geocoding query the app sends for a store; None when it can't be looked up.
+    See `app.services.stores.lookup_query`."""
+    from .stores import lookup_query
+
+    return lookup_query(store_name, location_text)
 
 
 def distance_km(

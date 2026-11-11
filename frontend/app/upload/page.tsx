@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { Plus, ReceiptText, Save, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
+import StoreLookupConfirm, { confirmedStoreLookup } from "@/components/StoreLookupConfirm";
 import {
   NormalizationSuggestion,
   Receipt,
@@ -31,6 +32,7 @@ export default function UploadPage() {
   const [preview, setPreview] = useState<ReceiptPreviewResponse | null>(null);
   const [storeName, setStoreName] = useState("");
   const [storeLocation, setStoreLocation] = useState("");
+  const [storeLookupConfirmed, setStoreLookupConfirmed] = useState(true);
   const [purchasedAt, setPurchasedAt] = useState("");
   const [items, setItems] = useState<ReviewItem[]>([]);
   const [savedReceipt, setSavedReceipt] = useState<Receipt | null>(null);
@@ -53,6 +55,7 @@ export default function UploadPage() {
       setPreview(result);
       setStoreName(result.parsed.store_name);
       setStoreLocation(result.parsed.store_location_text ?? "");
+      setStoreLookupConfirmed(true);
       setPurchasedAt(result.parsed.purchased_at ?? "");
       setItems(
         result.parsed.items.map((item) => ({
@@ -131,9 +134,12 @@ export default function UploadPage() {
     try {
       const receipt = await saveReceipt({
         store_name: storeName,
+        store_chain: preview.parsed.store_chain ?? null,
+        store_branch: preview.parsed.store_branch ?? null,
         store_location_text: storeLocation || null,
+        store_lookup: confirmedStoreLookup(preview.parsed.store_lookup ?? null, storeLookupConfirmed),
         purchased_at: purchasedAt || null,
-        image_path: preview.image_path,
+        upload_id: preview.upload_id,
         original_filename: preview.original_filename,
         raw_text: preview.extracted_text,
         share_prices_publicly: false,
@@ -245,6 +251,14 @@ export default function UploadPage() {
               />
             </label>
           </div>
+
+          <StoreLookupConfirm
+            chain={preview.parsed.store_chain ?? null}
+            branch={preview.parsed.store_branch ?? null}
+            lookup={preview.parsed.store_lookup ?? null}
+            confirmed={storeLookupConfirmed}
+            onConfirmedChange={setStoreLookupConfirmed}
+          />
 
           <div className="table-wrap">
             <table>

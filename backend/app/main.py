@@ -6,7 +6,7 @@ from typing import NamedTuple
 import httpx
 from fastapi import BackgroundTasks, Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import delete, func, or_, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session, selectinload
 
 from .auth import delete_supabase_user, get_current_user
@@ -45,9 +45,13 @@ from .schemas import (
 )
 from .services.ocr import extract_receipt_from_image, gemini_config_status
 from .services.parser import parse_receipt_text
+from .services.account import delete_local_account_data
+from .services.receipt_files import claim_upload, record_upload, remove_file
 from .services.storage import save_upload
 from .services import search as product_search
-from .services.geocoding import geocode_address, geocode_store_by_id
+from .services.geocoding import distance_km, geocode_address, maps_url
+from .services import product_visibility
+from .services import stores as store_service
 
 
 app = FastAPI(title="Grocery Receipt Price Tracker API")
@@ -118,12 +122,11 @@ def delete_account(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> DeleteAccountResponse:
-    auth_account_deleted = delete_supabase_user(current_user.id)
-    db.execute(delete(ReceiptItem).where(ReceiptItem.user_id == current_user.id))
-    db.execute(delete(Receipt).where(Receipt.user_id == current_user.id))
-    db.execute(delete(Store).where(Store.user_id == current_user.id))
-    db.delete(current_user)
-    db.commit()
+    # Files and rows first, the login last: a Supabase failure (5xx) leaves a login with
+    # no data behind it, never data behind a deleted login (#12).
+    user_id = current_user.id
+    delete_local_account_data(db, current_user)
+    auth_account_deleted = delete_supabase_user(user_id)
     return DeleteAccountResponse(deleted=True, auth_account_deleted=auth_account_deleted)
 
 
@@ -163,15 +166,9 @@ def list_stores(
 @app.get("/products", response_model=list[NormalizedProductRead])
 def list_products(
     db: Session = Depends(get_db),
-    _current_user: User = Depends(get_current_user),
-) -> list[NormalizedProduct]:
-    return list(
-        db.scalars(
-            select(NormalizedProduct)
-            .options(selectinload(NormalizedProduct.aliases))
-            .order_by(NormalizedProduct.name.asc())
-        )
-    )
+    current_user: User = Depends(get_current_user),
+) -> list[NormalizedProductRead]:
+    return product_visibility.visible_product_list(db, current_user)
 
 
 def not_implemented(ticket: int) -> HTTPException:
@@ -261,14 +258,25 @@ async def upload_receipt(
             mime_type=file.content_type,
         )
     except RuntimeError as exc:
+        remove_file(saved_path)
         raise HTTPException(status_code=500, detail=str(exc)) from exc
     parsed = parsed_receipt or parse_receipt_text(raw_text)
+    receipt_upload = record_upload(db, current_user.id, saved_path, file.filename, file.content_type)
 
     return ReceiptPreviewResponse(
-        image_path=str(saved_path),
+        upload_id=receipt_upload.id,
         original_filename=file.filename,
         extracted_text=raw_text,
-        parsed=to_parsed_receipt_response(parsed, db),
+        parsed=with_store_preview(to_parsed_receipt_response(parsed, db, current_user)),
+    )
+
+
+def with_store_preview(parsed: ParsedReceiptRead) -> ParsedReceiptRead:
+    """Add the store's chain, branch and looked-up location for the user to confirm (#5)."""
+    return parsed.model_copy(
+        update=store_service.store_preview(
+            parsed.store_name, parsed.store_location_text, parsed.store_chain
+        )
     )
 
 
@@ -281,6 +289,9 @@ def save_receipt(
 ) -> Receipt:
     if not payload.items:
         raise HTTPException(status_code=400, detail="At least one receipt item is required.")
+    if payload.image_path is not None:
+        raise HTTPException(status_code=400, detail="Reference the upload by its upload_id, not a file path.")
+    receipt_upload = claim_upload(db, current_user.id, payload.upload_id) if payload.upload_id else None
 
     share_prices_publicly = current_user.share_prices_publicly
     store = get_or_create_store(
@@ -297,7 +308,7 @@ def save_receipt(
         store_id=store.id,
         purchased_at=payload.purchased_at,
         original_filename=payload.original_filename,
-        image_path=payload.image_path,
+        upload_id=receipt_upload.id if receipt_upload else None,
         raw_text=payload.raw_text,
         share_prices_publicly=share_prices_publicly,
     )
@@ -341,8 +352,10 @@ def save_receipt(
     receipt.items = receipt_items
 
     db.commit()
-    if store.location_text and store.latitude is None and store.longitude is None:
-        background_tasks.add_task(geocode_store_by_id, store.id)
+    if payload.store_lookup is None and store.location_text and store.latitude is None:
+        # No lookup confirmed on upload: look the store up after responding, in the
+        # request's own database.
+        background_tasks.add_task(store_service.geocode_store_by_id, store.id, db.get_bind())
     return load_receipt(db, receipt.id, current_user)
 
 
@@ -387,38 +400,10 @@ def get_or_create_store(
     branch: str | None = None,
     lookup: StoreLookup | None = None,
 ) -> Store:
-    """The user's store for a receipt. Still matched by name only; #5 replaces this with
-    chain + branch matching (same chain within ~100 m = same branch)."""
-    store_name = " ".join(name.split()).strip() or "Unknown Store"
-    store = db.scalar(
-        select(Store).where(
-            func.lower(Store.name) == store_name.lower(),
-            Store.user_id == user_id,
-        )
+    """The user's store (branch) for a receipt: chain + location, see services/stores.py."""
+    return store_service.find_or_create_branch(
+        db, name, user_id, location_text=location_text, chain=chain, branch=branch, lookup=lookup
     )
-    if not store:
-        store = Store(
-            name=store_name,
-            user_id=user_id,
-            chain=" ".join((chain or "").split()) or store_name,
-            branch=" ".join((branch or "").split()) or None,
-        )
-        db.add(store)
-    if location_text and not store.location_text:
-        store.location_text = location_text
-    if (
-        lookup
-        and lookup.latitude is not None
-        and lookup.longitude is not None
-        and store.latitude is None
-    ):
-        store.latitude = lookup.latitude
-        store.longitude = lookup.longitude
-        store.address = lookup.address
-        store.location_source = lookup.source
-        store.geocoded_at = datetime.utcnow()
-    db.flush()
-    return store
 
 
 def resolve_product_for_saved_item(
@@ -556,22 +541,30 @@ def resolve_normalized_product_for_item(db: Session, item, user: User) -> Normal
     item_name = item.name.strip()
 
     if item.normalized_product_id and not item.reject_normalization_suggestion:
-        product = db.scalar(
-            select(NormalizedProduct).where(
-                NormalizedProduct.id == item.normalized_product_id
-            )
-        )
+        product = product_visibility.visible_product(db, user, item.normalized_product_id)
         if product:
+            product = own_variant_like(db, user, product)
             add_alias_if_missing(db, product.id, item_name, user.id)
             return product
 
     if not item.reject_normalization_suggestion:
-        match = find_product_match(db, item_name)
+        match = find_product_match(db, item_name, user)
         if match and match.auto_match:
-            add_alias_if_missing(db, match.product.id, item_name, user.id)
-            return match.product
+            product = own_variant_like(db, user, match.product)
+            add_alias_if_missing(db, product.id, item_name, user.id)
+            return product
 
     return get_or_create_unmatched_product(db, item_name, user)
+
+
+def own_variant_like(db: Session, user: User, product: NormalizedProduct) -> NormalizedProduct:
+    """The product itself if it's the user's; for another user's shared product, the
+    user's own variant with the same group, brand and attributes (#6: a line never lands
+    in someone else's product; community prices line up through the shared group)."""
+    if product.user_id == user.id:
+        return product
+    group = product.group or get_or_create_group(db, product.name)
+    return get_or_create_variant(db, user, group, product.brand, product.attributes, product.name)
 
 
 def get_or_create_unmatched_product(db: Session, raw_item_name: str, user: User) -> NormalizedProduct:
@@ -604,21 +597,14 @@ def add_alias_if_missing(db: Session, product_id: int, raw_item_name: str, user_
         db.flush()
 
 
-def find_product_match(db: Session, raw_item_name: str) -> ProductMatch | None:
+def find_product_match(db: Session, raw_item_name: str, user: User) -> ProductMatch | None:
+    """Best match among the user's own products/aliases and others' shared products (#6)."""
     raw_alias = canonical_alias(raw_item_name)
     if not raw_alias:
         return None
 
-    products = list(
-        db.scalars(
-            select(NormalizedProduct)
-            .options(selectinload(NormalizedProduct.aliases))
-            .order_by(NormalizedProduct.name.asc())
-        )
-    )
     best: ProductMatch | None = None
-    for product in products:
-        candidate_strings = [product.name, *[alias.alias for alias in product.aliases]]
+    for product, candidate_strings in product_visibility.matchable_products(db, user):
         for candidate in candidate_strings:
             score = normalization_score(raw_alias, candidate)
             if not best or score > best.score:
@@ -692,7 +678,7 @@ def singularize(term: str) -> str:
     return term
 
 
-def to_parsed_receipt_response(parsed, db: Session | None = None) -> ParsedReceiptRead:
+def to_parsed_receipt_response(parsed, db: Session | None = None, user: User | None = None) -> ParsedReceiptRead:
     return ParsedReceiptRead(
         store_name=parsed.store_name,
         store_location_text=parsed.store_location_text,
@@ -707,7 +693,7 @@ def to_parsed_receipt_response(parsed, db: Session | None = None) -> ParsedRecei
                 "unit_price_unit": item.unit_price_unit,
                 "price": item.price,
                 "normalization_suggestion": to_normalization_suggestion(
-                    find_product_match(db, item.name) if db else None
+                    find_product_match(db, item.name, user) if db and user else None
                 ),
             }
             for item in parsed.items

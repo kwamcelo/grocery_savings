@@ -14,8 +14,6 @@ tests/t04-upload.test.tsx::[#4] an implausible purchase date asks to be confirme
 tests/t04-upload.test.tsx::[#4] confident lines are collapsed but can be expanded and edited
 tests/t04-upload.test.tsx::[#4] flagged lines are expanded and marked for review
 tests/t04-upload.test.tsx::[#4] saving sends group, brand, attributes, regular price and deal for every line
-tests/t05-upload-store.test.tsx::[#5] saving sends the chain and the confirmed lookup
-tests/t05-upload-store.test.tsx::[#5] shows the address found by store-name lookup for confirmation
 tests/t08-deals.test.tsx::[#8] a deal card shows the deal, the regular price and what was paid
 tests/t08-deals.test.tsx::[#8] the paid / regular toggle re-ranks by the chosen price
 tests/t09-shelf.test.tsx::[#9] each store says how much cheaper it is in the shelf unit
@@ -30,4 +28,3 @@ tests/t11-location.test.tsx::[#11] falls back to a postal code when location is 
 tests/t11-location.test.tsx::[#11] one radius selector of 5, 10 or 25 km re-runs the search
 tests/t11-location.test.tsx::[#11] sends the location and radius with the search
 tests/t11-location.test.tsx::[#11] stores with unknown location are shown in their own group
-tests/t12-upload-id.test.tsx::[#12] saving references the server-issued upload id, not a path

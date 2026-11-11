@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.services.geocoding import GeocodeResult
 from app.services.parser import ParsedItem, ParsedReceipt
 from app.models import NormalizedProduct, Receipt, ReceiptItem, Store, User
 
@@ -58,7 +59,20 @@ def create_purchase(
     db.commit()
 
 
-def test_save_receipt_persists_corrected_items(client: TestClient) -> None:
+def fake_geocoding(monkeypatch: pytest.MonkeyPatch, found: dict[str, GeocodeResult]) -> list[str]:
+    """Geocoding for made-up stores: `found` answers, anything else finds nothing."""
+    seen: list[str] = []
+
+    def geocode(query: str) -> GeocodeResult | None:
+        seen.append(query)
+        return found.get(query)
+
+    monkeypatch.setattr("app.services.geocoding.geocode_address", geocode)
+    return seen
+
+
+def test_save_receipt_persists_corrected_items(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_geocoding(monkeypatch, {})
     response = client.post(
         "/receipts",
         json={
@@ -88,6 +102,31 @@ def test_save_receipt_persists_corrected_items(client: TestClient) -> None:
     assert body["items"][0]["unit"] == "l"
     assert body["items"][0]["unit_price"] is None
     assert body["items"][0]["unit_price_unit"] is None
+
+
+def test_saved_store_without_a_confirmed_lookup_is_geocoded_in_the_background(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen = fake_geocoding(monkeypatch, {
+        "Demo Market, 100 Test St Vancouver BC": GeocodeResult(
+            latitude=49.25, longitude=-123.1, address="100 Test St, Vancouver, BC"
+        ),
+    })
+    response = client.post(
+        "/receipts",
+        json={
+            "store_name": "Demo Market",
+            "store_location_text": "100 Test St Vancouver BC",
+            "items": [{"name": "Milk", "price": 4.99}],
+        },
+    )
+    assert response.status_code == 200, response.text
+
+    store = next(s for s in client.get("/stores").json() if s["id"] == response.json()["store_id"])
+    assert seen == ["Demo Market, 100 Test St Vancouver BC"]
+    assert (store["latitude"], store["longitude"]) == (49.25, -123.1)
+    assert store["address"] == "100 Test St, Vancouver, BC"
+    assert store["location_source"] == "address"
 
 
 def test_account_sharing_updates_existing_receipts_and_items(
@@ -181,6 +220,7 @@ def test_receipt_image_fixtures_are_uploadable_when_present(
         return "Demo Market\nMilk 2L 4.99", parsed
 
     monkeypatch.setattr("app.main.extract_receipt_from_image", fake_extract_receipt_from_image)
+    fake_geocoding(monkeypatch, {})
 
     image_path = image_paths[0]
     response = client.post(

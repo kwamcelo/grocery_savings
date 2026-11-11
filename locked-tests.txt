@@ -10,3 +10,50 @@ scripts/check_locked_tests.py
 scripts/test_check_locked_tests.sh
 scripts/ci.sh
 .github/workflows/ci.yml
+
+# #3 shared groundwork: acceptance tests for #4-#12, their helpers, and the receipt corpus
+# they are judged against. Which of these tests are expected to fail is tracked in the
+# unlocked, shrink-only manifests backend/tests/expected_failures.txt and
+# frontend/tests/expected-failures.txt (see CLAUDE.md).
+backend/tests/acceptance_support.py
+backend/tests/expected_failures_plugin.py
+backend/tests/test_expected_failures_manifest.py
+backend/tests/test_ticket04_scan.py
+backend/tests/test_ticket05_stores.py
+backend/tests/test_ticket06_privacy.py
+backend/tests/test_ticket07_search.py
+backend/tests/test_ticket08_deals.py
+backend/tests/test_ticket09_shelf.py
+backend/tests/test_ticket10_move.py
+backend/tests/test_ticket11_location.py
+backend/tests/test_ticket12_files_account.py
+frontend/tests/acceptance.ts
+frontend/tests/fixtures.tsx
+frontend/tests/t04-upload.test.tsx
+frontend/tests/t05-upload-store.test.tsx
+frontend/tests/t07-search.test.tsx
+frontend/tests/t08-deals.test.tsx
+frontend/tests/t09-shelf.test.tsx
+frontend/tests/t10-move.test.tsx
+frontend/tests/t11-location.test.tsx
+frontend/tests/t12-upload-id.test.tsx
+backend/test_receipts/IMG_4254.HEIC
+backend/test_receipts/IMG_4254_expected.json
+backend/test_receipts/IMG_4255.jpg
+backend/test_receipts/IMG_4255_expected.json
+backend/test_receipts/IMG_4257.jpg
+backend/test_receipts/IMG_4257_expected.json
+backend/test_receipts/IMG_4605.HEIC
+backend/test_receipts/IMG_4605_expected.json
+backend/test_receipts/IMG_4606.HEIC
+backend/test_receipts/IMG_4606_expected.json
+backend/test_receipts/IMG_4607.HEIC
+backend/test_receipts/IMG_4607_expected.json
+backend/test_receipts/IMG_4608.HEIC
+backend/test_receipts/IMG_4608_expected.json
+backend/test_receipts/IMG_5274.HEIC
+backend/test_receipts/IMG_5274_expected.json
+backend/test_receipts/IMG_5467.HEIC
+backend/test_receipts/IMG_5467_expected.json
+backend/test_receipts/IMG_5468.HEIC
+backend/test_receipts/IMG_5468_expected.json

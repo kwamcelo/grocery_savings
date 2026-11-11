@@ -47,6 +47,23 @@ Backend env vars live in `backend/.env` (copy from `.env.example`); frontend env
 - **Sharing is opt-in and separate from private data.** A user's `share_prices_publicly` flag propagates to `is_public` on their `Receipt`/`ReceiptItem` rows. Community price results are a distinct, separately-filtered result set (`is_public = true` AND `user_id != current_user.id`), never merged into a user's own private results.
 - **No formal migration tool.** `backend/app/migrations.py` runs additive, hand-written SQLite `ALTER TABLE` statements at startup to keep existing local databases usable as the schema evolves. There's no Alembic — new nullable columns need a matching entry there.
 
+## Acceptance tests and expected failures
+
+The product-first spec (`docs/specs/product-first-price-comparison.md`, issue #1) is delivered as tickets #4-#12. Their acceptance tests were written up front (#3) and are **locked** (`locked-tests.txt`; CI fails if a branch modifies, deletes or renames them):
+
+- backend: `backend/tests/test_ticketNN_*.py`, each test tagged `@pytest.mark.ticket(N)`; helpers in `backend/tests/acceptance_support.py`. Run one ticket's tests with `pytest --ticket N`.
+- frontend: `frontend/tests/tNN-*.test.tsx`, titled `[#N] ...`; helpers in `frontend/tests/acceptance.ts` and `frontend/tests/fixtures.tsx`. Run one ticket's with `npx vitest run -t "\[#N\]"`.
+- the receipt corpus they are judged against (`backend/test_receipts/`) is locked too.
+
+Tests that can't pass until their ticket lands are listed, by test id, in two **unlocked** manifests:
+
+- `backend/tests/expected_failures.txt` - pytest node ids; each runs as `xfail(strict=True)`.
+- `frontend/tests/expected-failures.txt` - `<file>::<title>` ids; each runs as Vitest `it.fails`.
+
+Both are strict: a listed test must fail, and the run goes red (`XPASS(strict)` / "expected to fail") as soon as it passes. **How a ticket agent flips its tests:** implement the ticket until its tests pass, then delete their lines from the manifest(s). That deletion is the only change needed to "unmark" a test; never edit a locked test file. If your change also makes another ticket's listed test pass (e.g. a #6 community test that needs #7's endpoint), delete that line too. `backend/tests/test_expected_failures_manifest.py` (locked) enforces that a branch only removes manifest lines, except for tests in files that are new on that branch.
+
+`scripts/ci.sh` is green when every unlisted test passes and every listed one fails.
+
 ## Agent skills
 
 ### Issue tracker

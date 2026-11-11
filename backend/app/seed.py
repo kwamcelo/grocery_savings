@@ -1,206 +1,279 @@
+"""Demo data for local development, in the product-first shape.
+
+    python -m app.seed --reset                 # wipe and reseed the local database
+    python -m app.seed --reset --user-id <id>  # also give your Supabase user its own copy
+
+Seeds a "seed-user" who shares prices publicly, so any signed-in user sees the demo
+receipts as community prices. Stores are chain + branch with coordinates; products are
+variants (group, brand, attributes) with per-user aliases; deal lines carry the regular
+price and deal text. Prices are taken from the receipt corpus in test_receipts/.
+"""
+
 import argparse
 import re
 from datetime import date
 
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy import select
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session, sessionmaker
 
-from .db import Base, SessionLocal, engine
+from .db import Base
 from .migrations import run_lightweight_migrations
-from .models import NormalizedProduct, ProductAlias, Receipt, ReceiptItem, Store
+from .models import NormalizedProduct, ProductAlias, ProductGroup, Receipt, ReceiptItem, Store, User
 
 
-PRODUCTS = [
-    {
-        "name": "Mexican Mango",
-        "category": "Produce",
-        "aliases": ["mango mx", "mex mango", "mangos", "mango mexican", "mexican mango"],
-    },
-    {
-        "name": "Bananas",
-        "category": "Produce",
-        "aliases": ["banana", "bananas", "bnna", "organic bananas"],
-    },
-    {
-        "name": "Milk",
-        "category": "Dairy",
-        "aliases": ["milk", "milk 2l", "2 percent milk", "whole milk"],
-    },
-    {
-        "name": "Eggs",
-        "category": "Dairy",
-        "aliases": ["eggs", "eggs dozen", "large eggs", "dozen eggs"],
-    },
-    {
-        "name": "Spinach",
-        "category": "Produce",
-        "aliases": ["spinach", "baby spinach", "spinach org"],
-    },
-]
+SEED_USER_ID = "seed-user"
 
+STORES = {
+    "kims": {
+        "name": "Kim's Mart",
+        "chain": "Kim's Mart",
+        "branch": None,
+        "location_text": "519, 523 E. Broadway, Vancouver, BC V5T 1X4",
+        "address": "519, 523 E. Broadway, Vancouver, BC V5T 1X4",
+        "location_source": "address",
+        "latitude": 49.2626876,
+        "longitude": -123.0924045,
+    },
+    "no_frills_alma": {
+        "name": "No Frills Vancouver Alma",
+        "chain": "No Frills",
+        "branch": "Vancouver Alma",
+        "location_text": "130-2083 Alma St, Vancouver, BC V6R 4N6",
+        "address": "130-2083 Alma St, Vancouver, BC V6R 4N6",
+        "location_source": "address",
+        "latitude": 49.2681802,
+        "longitude": -123.1859977,
+    },
+    "save_on_ubc": {
+        "name": "Save-On-Foods UBC",
+        "chain": "Save-On-Foods",
+        "branch": "UBC",
+        "location_text": None,
+        "address": "5945 Berton Ave, Vancouver, BC V6S 0B3",
+        "location_source": "name",
+        "latitude": 49.2548663,
+        "longitude": -123.2373477,
+    },
+    "city_avenue": {
+        "name": "City Avenue Market - Commercial Dr",
+        "chain": "City Avenue Market",
+        "branch": "Commercial Dr",
+        "location_text": "2279 Commercial Drive, Vancouver, BC V5N 4B6",
+        "address": "2279 Commercial Drive, Vancouver, BC V5N 4B6",
+        "location_source": "address",
+        "latitude": 49.264236,
+        "longitude": -123.0699719,
+    },
+}
+
+# (source line, product name, group, brand, attributes, quantity, unit, unit price,
+#  unit price unit, paid, regular, deal)
 RECEIPTS = [
     {
-        "store": "Fresh Market",
-        "location": "123 Main St, Vancouver BC V6B 1A1",
-        "purchased_at": date(2026, 6, 1),
-        "raw_text": "Fresh Market\n2026-06-01\nMANGO MX 2.99\nMilk 2L 5.49\nEggs dozen 4.79",
+        "store": "kims",
+        "purchased_at": date(2026, 5, 19),
         "items": [
-            ("MANGO MX", "Mexican Mango", 1.0, "ct", 2.99),
-            ("Milk 2L", "Milk", 2.0, "l", 5.49),
-            ("Eggs dozen", "Eggs", 12.0, "ct", 4.79),
+            ("GingerAle, Canada Dry 355ml 1.29", "Ginger Ale", "Ginger Ale", "Canada Dry",
+             {"size": 355, "size_unit": "ml"}, 355, "ml", None, None, 1.29, 1.29, None),
+            ("Ginger 0.22 lb @ $1.99/lb", "Ginger", "Ginger", None, {}, 0.22, "lb", 1.99, "lb", 0.44, 0.44, None),
+            ("Avocado 2 @ $1.99 Multiple Item 2 @ $2.99", "Avocado", "Avocado", None, {}, 2, "ct", 1.99, "ct",
+             2.99, 3.98, "2 for $2.99"),
         ],
     },
     {
-        "store": "Save-On Foods",
-        "location": "456 Broadway W, Vancouver BC V5Y 1R3",
+        "store": "kims",
         "purchased_at": date(2026, 6, 3),
-        "raw_text": "Save-On Foods\n2026-06-03\nMEX MANGO 3.49\nBANANAS 1.24\nBABY SPINACH 3.99",
         "items": [
-            ("MEX MANGO", "Mexican Mango", 1.0, "ct", 3.49),
-            ("BANANAS", "Bananas", 1.0, "lb", 1.24),
-            ("BABY SPINACH", "Spinach", 1.0, "ct", 3.99),
+            ("Long English Cucumber 2 @ $1.99 Multiple Item 2 @ $2.99", "Long English Cucumber", "Cucumber",
+             None, {"variety": "English"}, 2, "ct", 1.99, "ct", 2.99, 3.98, "2 for $2.99"),
+            ("Avocado 3 @ $1.99 Multiple Item 3 @ $4.98", "Avocado", "Avocado", None, {}, 3, "ct", 1.99, "ct",
+             4.98, 5.97, "3 for $4.98"),
         ],
     },
     {
-        "store": "No Frills",
-        "location": "789 Kingsway, Vancouver BC V5V 3C2",
-        "purchased_at": date(2026, 6, 5),
-        "raw_text": "No Frills\n2026-06-05\nMANGOS 2.49\nBNNA 0.89\n2 PERCENT MILK 4.99",
+        "store": "no_frills_alma",
+        "purchased_at": date(2026, 9, 14),
         "items": [
-            ("MANGOS", "Mexican Mango", 1.0, "ct", 2.49),
-            ("BNNA", "Bananas", 1.0, "lb", 0.89),
-            ("2 PERCENT MILK", "Milk", 2.0, "l", 4.99),
+            ("GINGER ROOT 0.080 kg @ $4.37/kg", "Ginger Root", "Ginger", None, {}, 0.08, "kg", 4.37, "kg",
+             0.35, 0.35, None),
+            ("TOV GH RED 1.450 kg @ $5.47/kg", "Tomatoes on the Vine", "Tomatoes", None,
+             {"variety": "on the vine", "greenhouse": True, "color": "red"}, 1.45, "kg", 5.47, "kg",
+             7.93, 7.93, None),
+            ("LEAN GROUND BEEF 24.49", "Lean Ground Beef", "Ground Beef", None, {"fat": "lean"},
+             None, None, None, None, 24.49, 24.49, None),
+        ],
+    },
+    {
+        "store": "save_on_ubc",
+        "purchased_at": date(2026, 10, 27),
+        "items": [
+            ("Tomatoes/Vine Org 1.135 kg @ $13.21/kg", "Organic Tomatoes on the Vine", "Tomatoes", None,
+             {"organic": True, "variety": "on the vine"}, 1.135, "kg", 13.21, "kg", 14.99, 14.99, None),
+            ("AVOCADOS 2 @ 2.99 5.98 Card 3/$5.00 Save -2.65", "Avocados", "Avocado", None, {}, 2, "ct",
+             2.99, "ct", 3.33, 5.98, "Card 3 for $5.00"),
+            ("Organic Ginger 0.100 kg @ $9.90/kg", "Organic Ginger", "Ginger", None, {"organic": True},
+             0.1, "kg", 9.90, "kg", 0.99, 0.99, None),
+        ],
+    },
+    {
+        "store": "city_avenue",
+        "purchased_at": date(2026, 5, 27),
+        "items": [
+            ("Long English Cucumbers Each 1 @ $1.49 each (4/$5.00)", "Long English Cucumbers", "Cucumber",
+             None, {"variety": "English"}, 1, "ct", 1.49, "ct", 1.49, 1.49, None),
         ],
     },
 ]
 
 
-def reset_database() -> None:
+def canonical(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", value.lower()).strip()
+
+
+def reset_database(engine: Engine) -> None:
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
 
 
-def create_tables() -> None:
+def create_tables(engine: Engine) -> None:
     Base.metadata.create_all(bind=engine)
     run_lightweight_migrations(engine)
 
 
-def seed_database() -> None:
-    with SessionLocal() as db:
-        product_by_name = seed_products(db)
-        seed_receipts(db, product_by_name)
-        db.commit()
-
-
-def seed_products(db: Session) -> dict[str, NormalizedProduct]:
-    product_by_name: dict[str, NormalizedProduct] = {}
-
-    for product_data in PRODUCTS:
-        product = db.scalar(
-            select(NormalizedProduct).where(
-                func.lower(NormalizedProduct.name) == product_data["name"].lower()
-            )
-        )
-        if not product:
-            product = NormalizedProduct(
-                name=product_data["name"],
-                category=product_data["category"],
-            )
-            db.add(product)
-            db.flush()
-
-        product_by_name[product.name] = product
-
-        for alias in product_data["aliases"]:
-            canonical = canonical_alias(alias)
-            exists = db.scalar(select(ProductAlias).where(ProductAlias.alias == canonical))
-            if not exists:
-                db.add(ProductAlias(normalized_product_id=product.id, alias=canonical))
-
+def seed_user(db: Session, user_id: str, share: bool | None) -> User:
+    """`share=None` keeps an existing user's sharing preference (new users don't share)."""
+    user = db.get(User, user_id)
+    if not user:
+        user = User(id=user_id, display_name="Demo shopper" if user_id == SEED_USER_ID else None)
+        db.add(user)
+    if share is not None:
+        user.share_prices_publicly = share
+    elif user.share_prices_publicly is None:
+        user.share_prices_publicly = False
     db.flush()
-    return product_by_name
+    return user
 
 
-def seed_receipts(
-    db: Session,
-    product_by_name: dict[str, NormalizedProduct],
-) -> None:
+def group_named(db: Session, name: str) -> ProductGroup:
+    group = db.scalar(select(ProductGroup).where(ProductGroup.normalized_name == canonical(name)))
+    if not group:
+        group = ProductGroup(name=name, normalized_name=canonical(name))
+        db.add(group)
+        db.flush()
+    return group
+
+
+def variant(db: Session, user: User, name: str, group: str, brand: str | None, attributes: dict) -> NormalizedProduct:
+    group_row = group_named(db, group)
+    for product in db.scalars(
+        select(NormalizedProduct).where(
+            NormalizedProduct.user_id == user.id, NormalizedProduct.group_id == group_row.id
+        )
+    ):
+        if product.brand == brand and (product.attributes or {}) == attributes:
+            return product
+    product = NormalizedProduct(
+        user_id=user.id, group_id=group_row.id, name=name, brand=brand, attributes=attributes or None
+    )
+    db.add(product)
+    db.flush()
+    return product
+
+
+def seed_for_user(db: Session, user: User) -> None:
+    stores = {}
+    for key, data in STORES.items():
+        store = db.scalar(select(Store).where(Store.user_id == user.id, Store.name == data["name"]))
+        if not store:
+            store = Store(user_id=user.id, **data)
+            db.add(store)
+            db.flush()
+        stores[key] = store
+
     for receipt_data in RECEIPTS:
-        store = get_or_create_store(
-            db,
-            receipt_data["store"],
-            receipt_data["location"],
-        )
-        existing = db.scalar(
+        store = stores[receipt_data["store"]]
+        raw_text = "\n".join(line[0] for line in receipt_data["items"])
+        if db.scalar(
             select(Receipt).where(
-                Receipt.store_id == store.id,
-                Receipt.purchased_at == receipt_data["purchased_at"],
-                Receipt.raw_text == receipt_data["raw_text"],
+                Receipt.user_id == user.id, Receipt.store_id == store.id, Receipt.raw_text == raw_text
             )
-        )
-        if existing:
+        ):
             continue
-
         receipt = Receipt(
+            user_id=user.id,
             store_id=store.id,
             purchased_at=receipt_data["purchased_at"],
             original_filename="seed-receipt.txt",
-            raw_text=receipt_data["raw_text"],
+            raw_text=raw_text,
+            share_prices_publicly=user.share_prices_publicly,
         )
         db.add(receipt)
         db.flush()
-
-        for raw_name, product_name, quantity, unit, price in receipt_data["items"]:
-            product = product_by_name[product_name]
+        for (line, name, group, brand, attributes, quantity, unit, unit_price, unit_price_unit,
+             paid, regular, deal) in receipt_data["items"]:
+            product = variant(db, user, name, group, brand, attributes)
+            alias = canonical(line)
+            if not db.scalar(
+                select(ProductAlias).where(ProductAlias.user_id == user.id, ProductAlias.alias == alias)
+            ):
+                db.add(ProductAlias(user_id=user.id, normalized_product_id=product.id, alias=alias))
             db.add(
                 ReceiptItem(
+                    user_id=user.id,
                     receipt_id=receipt.id,
                     store_id=store.id,
                     normalized_product_id=product.id,
-                    raw_item_name=raw_name,
+                    raw_item_name=name,
+                    source_line=line,
+                    price=paid,
+                    regular_price=regular,
+                    deal=deal,
                     quantity=quantity,
                     unit=unit,
-                    price=price,
+                    unit_price=unit_price,
+                    unit_price_unit=unit_price_unit,
                     purchased_at=receipt.purchased_at,
+                    is_public=user.share_prices_publicly,
                 )
             )
+        db.flush()
 
 
-def get_or_create_store(
-    db: Session,
-    name: str,
-    location_text: str | None = None,
-) -> Store:
-    store = db.scalar(select(Store).where(func.lower(Store.name) == name.lower()))
-    if store:
-        if location_text and not store.location_text:
-            store.location_text = location_text
-        return store
-
-    store = Store(name=name, location_text=location_text)
-    db.add(store)
-    db.flush()
-    return store
+def seed_database(engine: Engine, user_ids: list[str] | None = None) -> None:
+    with sessionmaker(bind=engine)() as db:
+        seed_for_user(db, seed_user(db, SEED_USER_ID, share=True))
+        for user_id in user_ids or []:
+            seed_for_user(db, seed_user(db, user_id, share=None))
+        db.commit()
 
 
-def canonical_alias(value: str) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", value.lower()).strip()
+def run(engine: Engine, reset: bool = False, user_ids: list[str] | None = None) -> None:
+    if reset:
+        reset_database(engine)
+    else:
+        create_tables(engine)
+    seed_database(engine, user_ids)
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Create and seed the local grocery database.")
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument(
         "--reset",
         action="store_true",
         help="Drop all tables before recreating and seeding. Use only for local development.",
     )
-    args = parser.parse_args()
+    parser.add_argument(
+        "--user-id",
+        action="append",
+        default=[],
+        help="also seed a private copy of the demo receipts for this (Supabase) user id",
+    )
+    args = parser.parse_args(argv)
 
-    if args.reset:
-        reset_database()
-    else:
-        create_tables()
-    seed_database()
+    from .db import engine
+
+    run(engine, reset=args.reset, user_ids=args.user_id)
     print("Seeded grocery tracker database.")
 
 

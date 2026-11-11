@@ -16,6 +16,10 @@ from app.models import User
 from tests import recordings
 
 
+# Ticket tags + the expected-failure manifest (tests/expected_failures.txt). Locked; keep it.
+pytest_plugins = ["tests.expected_failures_plugin"]
+
+
 engine = create_engine(
     "sqlite://",
     connect_args={"check_same_thread": False},
@@ -69,6 +73,20 @@ def replay_external_services(request: pytest.FixtureRequest, monkeypatch: pytest
     monkeypatch.setattr("app.main.extract_receipt_from_image", recordings.replay_extract_receipt_from_image)
     monkeypatch.setattr("app.main.geocode_address", recordings.replay_geocode_address)
     monkeypatch.setattr("app.services.geocoding.geocode_address", recordings.replay_geocode_address)
+    # Also at the HTTP boundary, so code that imported `geocode_address` elsewhere replays
+    # too. A dummy key keeps `geocode_address` from short-circuiting on a missing key.
+    monkeypatch.setattr(
+        "app.services.geocoding.request_geocode_payload", recordings.replay_geocode_payload
+    )
+    monkeypatch.setenv("GOOGLE_MAPS_API_KEY", "replay-tier-placeholder")
+
+
+@pytest.fixture(autouse=True)
+def upload_dir(tmp_path, monkeypatch: pytest.MonkeyPatch):
+    """Receipt files go to a per-test temporary directory (never backend/data/uploads)."""
+    directory = tmp_path / "uploads"
+    monkeypatch.setenv("RECEIPT_UPLOAD_DIR", str(directory))
+    return directory
 
 
 @pytest.fixture()

@@ -133,7 +133,7 @@ export default function UploadPage() {
         store_name: storeName,
         store_location_text: storeLocation || null,
         purchased_at: purchasedAt || null,
-        image_path: preview.image_path,
+        upload_id: preview.upload_id,
         original_filename: preview.original_filename,
         raw_text: preview.extracted_text,
         share_prices_publicly: false,

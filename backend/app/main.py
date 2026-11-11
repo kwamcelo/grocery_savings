@@ -55,6 +55,7 @@ from .services.ocr import extract_receipt_from_image, gemini_config_status
 from .services.parser import parse_receipt_text
 from .services.storage import save_upload
 from .services.geocoding import distance_km, geocode_address, geocode_store_by_id, maps_url
+from .services import product_visibility
 
 
 app = FastAPI(title="Grocery Receipt Price Tracker API")
@@ -170,15 +171,9 @@ def list_stores(
 @app.get("/products", response_model=list[NormalizedProductRead])
 def list_products(
     db: Session = Depends(get_db),
-    _current_user: User = Depends(get_current_user),
-) -> list[NormalizedProduct]:
-    return list(
-        db.scalars(
-            select(NormalizedProduct)
-            .options(selectinload(NormalizedProduct.aliases))
-            .order_by(NormalizedProduct.name.asc())
-        )
-    )
+    current_user: User = Depends(get_current_user),
+) -> list[NormalizedProductRead]:
+    return product_visibility.visible_product_list(db, current_user)
 
 
 @app.get("/products/search", response_model=list[ProductSearchCandidate])
@@ -209,6 +204,8 @@ def search_products(
             for item in product.receipt_items
             if item.user_id == current_user.id
         ]
+        if product.user_id != current_user.id and not visible_items:
+            continue  # another user's product: never expose its name or aliases (#6)
         if product_matches_query(product, query_tokens, visible_items):
             candidates.append(to_product_candidate(product, visible_items))
     return sorted(
@@ -241,6 +238,9 @@ def get_product_price_history(
             visible_item_filter(current_user),
         )
     ).all()
+    if product.user_id != current_user.id and not rows:
+        # Another user's product: don't reveal its name (#6).
+        raise HTTPException(status_code=404, detail="Product not found")
 
     groups: dict[int, tuple[Store, list[ReceiptItem]]] = {}
     for item, store in rows:
@@ -348,7 +348,7 @@ async def upload_receipt(
         image_path=str(saved_path),
         original_filename=file.filename,
         extracted_text=raw_text,
-        parsed=to_parsed_receipt_response(parsed, db),
+        parsed=to_parsed_receipt_response(parsed, db, current_user),
     )
 
 
@@ -730,22 +730,30 @@ def resolve_normalized_product_for_item(db: Session, item, user: User) -> Normal
     item_name = item.name.strip()
 
     if item.normalized_product_id and not item.reject_normalization_suggestion:
-        product = db.scalar(
-            select(NormalizedProduct).where(
-                NormalizedProduct.id == item.normalized_product_id
-            )
-        )
+        product = product_visibility.visible_product(db, user, item.normalized_product_id)
         if product:
+            product = own_variant_like(db, user, product)
             add_alias_if_missing(db, product.id, item_name, user.id)
             return product
 
     if not item.reject_normalization_suggestion:
-        match = find_product_match(db, item_name)
+        match = find_product_match(db, item_name, user)
         if match and match.auto_match:
-            add_alias_if_missing(db, match.product.id, item_name, user.id)
-            return match.product
+            product = own_variant_like(db, user, match.product)
+            add_alias_if_missing(db, product.id, item_name, user.id)
+            return product
 
     return get_or_create_unmatched_product(db, item_name, user)
+
+
+def own_variant_like(db: Session, user: User, product: NormalizedProduct) -> NormalizedProduct:
+    """The product itself if it's the user's; for another user's shared product, the
+    user's own variant with the same group, brand and attributes (#6: a line never lands
+    in someone else's product; community prices line up through the shared group)."""
+    if product.user_id == user.id:
+        return product
+    group = product.group or get_or_create_group(db, product.name)
+    return get_or_create_variant(db, user, group, product.brand, product.attributes, product.name)
 
 
 def get_or_create_unmatched_product(db: Session, raw_item_name: str, user: User) -> NormalizedProduct:
@@ -778,21 +786,14 @@ def add_alias_if_missing(db: Session, product_id: int, raw_item_name: str, user_
         db.flush()
 
 
-def find_product_match(db: Session, raw_item_name: str) -> ProductMatch | None:
+def find_product_match(db: Session, raw_item_name: str, user: User) -> ProductMatch | None:
+    """Best match among the user's own products/aliases and others' shared products (#6)."""
     raw_alias = canonical_alias(raw_item_name)
     if not raw_alias:
         return None
 
-    products = list(
-        db.scalars(
-            select(NormalizedProduct)
-            .options(selectinload(NormalizedProduct.aliases))
-            .order_by(NormalizedProduct.name.asc())
-        )
-    )
     best: ProductMatch | None = None
-    for product in products:
-        candidate_strings = [product.name, *[alias.alias for alias in product.aliases]]
+    for product, candidate_strings in product_visibility.matchable_products(db, user):
         for candidate in candidate_strings:
             score = normalization_score(raw_alias, candidate)
             if not best or score > best.score:
@@ -1219,7 +1220,7 @@ def singularize(term: str) -> str:
     return term
 
 
-def to_parsed_receipt_response(parsed, db: Session | None = None) -> ParsedReceiptRead:
+def to_parsed_receipt_response(parsed, db: Session | None = None, user: User | None = None) -> ParsedReceiptRead:
     return ParsedReceiptRead(
         store_name=parsed.store_name,
         store_location_text=parsed.store_location_text,
@@ -1234,7 +1235,7 @@ def to_parsed_receipt_response(parsed, db: Session | None = None) -> ParsedRecei
                 "unit_price_unit": item.unit_price_unit,
                 "price": item.price,
                 "normalization_suggestion": to_normalization_suggestion(
-                    find_product_match(db, item.name) if db else None
+                    find_product_match(db, item.name, user) if db and user else None
                 ),
             }
             for item in parsed.items
